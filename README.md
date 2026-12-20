@@ -9,9 +9,10 @@ Data refreshes every 12 hours through GitHub Actions and is served by GitHub Pag
 | Data | Source | Refresh |
 |---|---|---|
 | Matchup win rates and games, win rate by game length | [lolalytics](https://lolalytics.com) champion pages, Gold+ all regions | 12 h |
+| Builds: starting items, 3-item core, boots, item slots 1-5 | same lolalytics pages (no extra requests) | 12 h |
 | Lane advantage, solo-kill advantage, play style, tip | [OP.GG MCP](https://github.com/opgginc/opgg-mcp), each champion's most common opponents | 24 h |
 | Full-clear times | [JungleClear](https://jungleclear.lol) | 7 days |
-| Champions, spells, icons | Riot Data Dragon | on new game version |
+| Champions, spells, items, icons | Riot Data Dragon | on new game version |
 
 Requests are low frequency with an honest User-Agent. A source that answers 403, 429 or a challenge page is stopped for that run and the last good data is kept.
 

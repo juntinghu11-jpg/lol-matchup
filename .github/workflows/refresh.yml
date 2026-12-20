@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240   # the first full run makes ~1,400 OP.GG calls; later runs reuse the 24 h cache
     steps:
       - uses: actions/checkout@v4
 
@@ -35,22 +35,24 @@ jobs:
             fetch/cache
             site/data
             site/img
-          key: data-${{ github.run_id }}
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: data-
 
       - name: Fetch data
         if: github.event_name != 'push'
         run: python -I fetch/fetch.py
 
+      # Only a run whose fetch passed its own output check is cached; a failed, cancelled or
+      # timed-out run leaves the previous cache as the source for the next run and for deploys.
       - name: Save data and caches
-        if: always() && github.event_name != 'push'
+        if: success() && github.event_name != 'push'
         uses: actions/cache/save@v4
         with:
           path: |
             fetch/cache
             site/data
             site/img
-          key: data-${{ github.run_id }}
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Check data exists
         run: test -f site/data/index.json
