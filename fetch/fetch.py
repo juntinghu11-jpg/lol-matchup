@@ -7,6 +7,10 @@ Sources (public, low frequency, honest User-Agent):
   - OP.GG MCP: lane advantage, solo-kill advantage, play style, tip for each champion's
     most common opponents (cached 24 h)
   - JungleClear: full-clear times for junglers (cached 7 days)
+  - MetaBot.GG counters pages: gold, CS and XP difference at 15:00 and MetaBot's own
+    wins/loses-lane verdict against every opponent in each champion's main role
+    (Emerald+, current patch; every 12 h). Its terms allow reuse with a followed link to
+    the page each number came from; the site links every lane number to its page.
 
 A source that answers 403/429 or a challenge page is stopped for this run; its last
 good data is kept. Any other failure keeps the last good record for what it touched.
@@ -18,6 +22,7 @@ Standard library only.
   python fetch.py --limit 5  only the first 5 champions (for testing)
 """
 import argparse
+import html
 import json
 import math
 import os
@@ -30,7 +35,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-UA = "lol-matchup-site/0.3 (personal project; refresh every 12h; python-urllib)"
+UA = "lol-matchup-site/0.4 (personal project; refresh every 12h; python-urllib)"
 TIER = "gold_plus"
 LOLA_PAUSE = 4
 LOLA_MAX_FAILS = 5          # consecutive non-blocked lolalytics failures before giving up this run
@@ -46,6 +51,13 @@ MIN_PER_ROLE = 20          # full run: each role needs at least this many champi
 DD_SCHEMA = 3              # bump when the stored Data Dragon fields change
 ITEM_TOP = 5               # options kept per item slot
 MIN_KEEP = 0.7             # full run: total champion-roles may not drop below 70% of last output
+MB_PAUSE = 2               # MetaBot asks for "a reasonable request rate"; its MCP allows ~60/min
+MB_MAX_FAILS = 5
+MB_TTL = 10 * 3600         # MetaBot recalculates about twice a day; a re-run within 10 h reuses pages
+MB_MAX_AGE = 4 * 24 * 3600 # older cached lane tables are not published
+MB_TIER = "Emerald+"       # lane matchups exist only for all ranks and Emerald+; the page default is Emerald+
+MB_ROLE = {"Top": "top", "Jungle": "jungle", "Mid": "mid", "ADC": "adc", "Support": "support"}
+MB_HEAD = ["Opponent", "Their win rate", "Gold @15", "CS @15", "XP @15", "Verdict", "Games"]
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "data"
@@ -416,6 +428,88 @@ def jungleclear(cid):
     return sorted(out, key=lambda c: c[1] if isinstance(c[1], (int, float)) else 9999)
 
 
+# ---------- MetaBot.GG ----------
+
+def mb_url(cid):
+    return f"https://metabot.gg/en/league/champion/{cid}/counters"
+
+
+# each field has one exact shape; anything else means the page changed and the page is refused
+_MB_SHAPE = {
+    "Gold @15": re.compile(r"[+-]?\d{1,3}(?:,\d{3})*"),
+    "XP @15": re.compile(r"[+-]?\d{1,3}(?:,\d{3})*"),
+    "CS @15": re.compile(r"[+-]?\d+\.\d"),
+    "Games": re.compile(r"\d{1,3}(?:,\d{3})*"),
+}
+MB_SIDE_NOTE = "gold, CS and XP are the opponent's lead at 15:00"  # the page says whose side the numbers are on
+
+
+def _mb_num(label, cell):
+    """'+211', '−1,034', '−6.7', '1,311' -> number; a dash -> None; any other text raises."""
+    t = html.unescape(re.sub(r"<[^>]+>", "", cell)).replace("\u2212", "-").strip()
+    if t in ("\u2014", "\u2013", "-", ""):
+        return None
+    if not _MB_SHAPE[label].fullmatch(t):
+        raise ValueError(f"{label} has an unexpected format: {t!r}")
+    return float(t.replace(",", "")) if label == "CS @15" else int(t.replace(",", ""))
+
+
+def metabot(cid, known):
+    """Lane stats at 15:00 against every opponent in the champion's main role.
+    Returns (role, patch, rows); rows = {opponent: [gold, cs, xp, games, lane]} from the
+    OPPONENT's side (that is how MetaBot prints them), lane = 1 the opponent wins the lane,
+    -1 loses it, 0 MetaBot calls neither. Raises if the page no longer looks as expected:
+    a half-read table must not replace a good cached one."""
+    s = get(mb_url(cid))
+    title = html.unescape((re.search(r"<title>([^<]*)</title>", s) or [None, ""])[1])
+    m = re.search(r" (Top|Jungle|Mid|ADC|Support) Counters\b", title)
+    if not m:
+        raise ValueError(f"no role in title {title[:80]!r}")
+    info = dict((k.strip(), html.unescape(v).strip()) for k, v in re.findall(
+        r'_dataInfoLabel">([^<]+)</dt><dd class="[^"]*_dataInfoValue">(?:<time[^>]*>)?([^<]+)', s))
+    if info.get("Tier") != MB_TIER:
+        raise ValueError(f"tier is {info.get('Tier')!r}, expected {MB_TIER}")
+    patch = info.get("Patch", "")
+    if not re.fullmatch(r"\d+\.\d+", patch):
+        raise ValueError(f"odd patch {patch!r}")
+    text = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s)))
+    if MB_SIDE_NOTE not in text:
+        raise ValueError("the note saying the numbers are the opponent's lead is gone")
+    t = s.find("<table")
+    e = s.find("</table>", t)
+    if t < 0 or e < 0:
+        raise ValueError("no complete table")
+    seg = s[t:e]
+    head = [html.unescape(re.sub(r"<[^>]+>", "", h)).replace("\u200b", "").strip()
+            for h in re.findall(r"<th[^>]*>(.*?)</th>", seg[:seg.find("</thead>")], re.S)]
+    if head != MB_HEAD:
+        raise ValueError(f"table columns changed: {head}")
+    body = seg.split("<tr")[2:]
+    count = re.search(r"\b(\d[\d,]*) matchups\b", text)
+    if not count or int(count.group(1).replace(",", "")) != len(body):
+        raise ValueError(f"page states {count and count.group(0)!r}, table has {len(body)} rows")
+    rows, badges_seen = {}, 0
+    for r in body:
+        opp = re.search(rf'href="/en/league/champion/{re.escape(cid)}/matchups/([A-Za-z]+)"', r)
+        if not opp:
+            raise ValueError("a row without its matchup link")
+        cells = dict(re.findall(r'<td[^>]*data-label="([^"]+)"[^>]*>(.*?)</td>', r, re.S))
+        if any(k not in cells for k in MB_HEAD[1:]):
+            raise ValueError(f"row {opp.group(1)} lacks cells: {sorted(cells)}")
+        gold, cs, xp, games = (_mb_num(k, cells[k]) for k in ("Gold @15", "CS @15", "XP @15", "Games"))
+        badges = re.findall(r'_badge[^"]*">([^<]+)<', cells["Verdict"])
+        badges_seen += len(badges)
+        if opp.group(1) not in known or opp.group(1) == cid or gold is None or not games:
+            continue  # a champion Data Dragon doesn't know yet, or no lane numbers for this pair
+        lane = 1 if "Wins lane" in badges else -1 if "Loses lane" in badges else 0
+        rows[opp.group(1)] = [gold, None if cs is None else cs + 0.0, xp, games, lane]  # + 0.0 turns -0.0 into 0.0
+    if not badges_seen:
+        raise ValueError("no verdict badges found: badge markup changed")
+    if len(rows) < 5:
+        raise ValueError(f"only {len(rows)} usable rows")
+    return MB_ROLE[m.group(1)], patch, rows
+
+
 # ---------- main ----------
 
 def check_output(role_files, limit):
@@ -571,6 +665,34 @@ def main():
         time.sleep(JC_PAUSE)
     save_cache("jungleclear", jc)
 
+    # MetaBot lane tables, one page per champion (its main role only)
+    mb = load_cache("metabot", {})  # cid -> {"t": ts, "role", "patch", "rows"}
+    fails = 0
+    for n, cid in enumerate(ids, 1):
+        if now() - mb.get(cid, {}).get("t", 0) < MB_TTL:
+            continue
+        try:
+            role, mpatch, rows = metabot(cid, champs)
+            mb[cid] = {"t": now(), "role": role, "patch": mpatch, "rows": rows}
+            fails = 0
+        except SourceBlocked as e:
+            errors.append(f"metabot stopped: {e}")
+            log("STOP", e)
+            break
+        except Exception as e:
+            errors.append(f"metabot {cid}: {type(e).__name__}: {e}")
+            log("error metabot", cid, e)
+            fails += 1
+            if fails >= MB_MAX_FAILS:
+                errors.append(f"metabot stopped after {fails} failures in a row")
+                log("STOP metabot", fails, "failures in a row")
+                break
+        if n % 25 == 0:
+            log(f"metabot {n}/{len(ids)}")
+            save_cache("metabot", mb)
+        time.sleep(MB_PAUSE)
+    save_cache("metabot", mb)
+
     # ---------- build and check site data ----------
     roles_index = {r: [] for r in ROLES}
     role_files = {r: {} for r in ROLES}
@@ -612,16 +734,23 @@ def main():
     write_json(OUT / "items.json", {str(i): [dd_items[str(i)]["name"], dd_items[str(i)]["zh"]]
                                     for i in sorted(used) if str(i) in dd_items})
     write_json(OUT / "jungle.json", {cid: v["v"] for cid, v in jc.items() if v.get("v")})
+    lane_files = {r: {} for r in ROLES}
+    for cid, v in mb.items():
+        if cid in champs and v.get("role") in lane_files and now() - v.get("t", 0) < MB_MAX_AGE:
+            lane_files[v["role"]][cid] = {"p": v["patch"], "r": v["rows"]}
+    for r in ROLES:
+        write_json(OUT / f"lane-{r}.json", lane_files[r])
     write_json(OUT / "index.json", {  # written last: the page reads it first
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "patch": patch, "otherPatch": sum(n for p, n in patches.items() if p != patch),
         "ddragon": dd["version"], "tier": TIER, "region": "all",
-        "opggTop": OPGG_TOP,
+        "opggTop": OPGG_TOP, "laneTier": MB_TIER,
         "roles": roles_index,
         "names": {cid: [c["name"], c["zh"], c.get("zhName", "")] for cid, c in champs.items()},
         "errors": errors[:50], "errorCount": len(errors),
     })
-    log(f"done in {int(now() - started)}s; champion-roles {len(lola)}; opgg tags {len(opgg)}; errors {len(errors)}")
+    log(f"done in {int(now() - started)}s; champion-roles {len(lola)}; opgg tags {len(opgg)}; "
+        f"metabot pages {sum(len(f) for f in lane_files.values())}; errors {len(errors)}")
     return 0
 
 

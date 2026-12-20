@@ -161,6 +161,20 @@ img.b,.side.b img,.op img{border:2px solid var(--opp)}
 .tag em{font-style:normal;font-weight:400;color:var(--mute)}
 .tag.none{color:var(--mute);font-weight:400}
 .hero .note.pad{padding:0 16px 12px}
+/* lane at 15:00 (MetaBot) */
+.lane{display:grid;grid-template-columns:minmax(110px,auto) auto 1fr;align-items:center;gap:6px 24px;padding:12px 16px;border-top:1px solid var(--line)}
+.lane-h h2{margin:0;font-size:var(--t13);font-weight:700}
+.lane-h span{display:block;font-size:var(--t11);color:var(--mute)}
+.lane-v{margin:0;font-size:var(--t16);font-weight:800;white-space:nowrap}
+.lane dl{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0}
+.lane dl div{display:flex;align-items:baseline;gap:6px}
+.lane dt{font-size:var(--t12);color:var(--mute)}
+.lane dd{margin:0;font-size:var(--t16);font-weight:700}
+.lane .note{grid-column:1/-1}
+.lane.none{grid-template-columns:minmax(110px,auto) 1fr}
+.lane.none .note{grid-column:auto}
+td.lanec a{color:inherit;text-decoration:none;font-weight:700}
+td.lanec a:hover,td.lanec a:focus-visible{text-decoration:underline}
 details.more{border-top:1px solid var(--line)}
 details.more > summary{cursor:pointer;padding:10px 16px;font-size:var(--t12);color:var(--mute);list-style:none;display:flex;align-items:center;gap:6px}
 details.more > summary::-webkit-details-marker{display:none}
@@ -275,12 +289,13 @@ footer a{color:var(--mute)}
  th,td{padding:8px 6px}
  th:first-child,td:first-child{padding-left:12px}
  th:last-child,td:last-child{padding-right:12px}
- td.ci{width:84px}
+ td.ci{width:60px}
  .op{min-height:44px}
  .op .t2{display:block;font-size:var(--t11);color:var(--mute)}
  td:first-child{white-space:normal}
  td a{display:inline-block;padding:12px 4px}
  .op .zh{display:none}
+ .lane,.lane.none{grid-template-columns:1fr;gap:6px}
  .sk div{white-space:normal}
  .slots{grid-template-columns:1fr}
  .slot{border-right:0;border-bottom:1px solid var(--line)}
@@ -334,6 +349,7 @@ footer a{color:var(--mute)}
   <li>对位胜率、局数、按游戏时长的胜率：<a href="https://lolalytics.com" rel="noopener">lolalytics</a>，全球、金牌及以上，每 12 小时刷新。lolalytics 按每个玩家自己的段位筛对局，A 的页面和 B 的页面不是同一批对局，所以对位胜率取两边平均（DraftGap 的做法）。</li>
   <li>对线（打野是前期）优势方、单杀优势方、建议打法：<a href="https://github.com/opgginc/opgg-mcp" rel="noopener">OP.GG MCP</a>，只覆盖每个英雄最常碰到的几个对手，全段位，每天刷新。</li>
   <li>出装（出门装、核心三件、鞋子、第 1 到第 5 件）：lolalytics 同一页面，和对位胜率一起刷新；装备图标和名字来自 Riot Data Dragon。</li>
+  <li>对线（15 分钟金币、经验、补刀差，赢线和输线判定）：<a href="https://metabot.gg/en/league/methodology" rel="noopener">MetaBot.GG</a>。它自己通过 Riot 官方接口采集北美、欧西、韩服的排位，这里用翡翠及以上（它的对线数据只分全部段位和翡翠及以上两档），当前版本，每 12 小时刷新。MetaBot 只按每个英雄的主位置出对位表，所以副位置的对位常常没有数据。每处对线数据都带着指向它来源页面的链接（对手表里数字本身就是链接，对位卡片里链接在数字下面），这是 MetaBot 允许转载的条件。MetaBot 的对位表从对手一侧写数字；能用对手的表时直接照搬，只有自己的表时正负号换过来。</li>
   <li>全清时间：<a href="https://jungleclear.lol" rel="noopener">JungleClear</a> 的录像示范成绩，每周刷新。技能、图标：Riot Data Dragon。</li>
  </ul>
  <p>颜色只表示一件事：蓝色是对我有利，橙色是对对面有利，灰色斜线是看不出差别。95% 区间按局数算（Wilson 区间）。条上的色带就是这个区间：整段在中线右边是蓝色，整段在左边是橙色，跨过中线是灰色斜线。按时段的格子用同一套颜色：两边区间不重叠才上色。</p>
@@ -368,6 +384,9 @@ const pc = (v, d = 1) => `${v.toFixed(d)}<span class="u">%</span>`;   // v alrea
 const num = n => Math.round(n).toLocaleString('en-US');
 const norm = s => String(s || '').toLowerCase().replace(/[\s'’.&]/g, '');
 const signed = (d, k = 1) => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(k);
+// rounds first, so -0.4 shows as 0 and not as −0
+const sgn = (v, k = 0) => { if (v == null) return '—'; const r = +v.toFixed(k); return r === 0 ? (0).toFixed(k) : (r > 0 ? '+' : '−') + Math.abs(r).toFixed(k); };
+const LANE_MIN = 300;   // lane games needed before a row is ranked by lane gold
 const wilson = (p, n) => {
   if (!n) return [0, 1];
   const z = 1.96, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d;
@@ -381,7 +400,7 @@ const icon = id => `img/${encodeURIComponent(id)}.png`;
 const svg = (id, cls = 'i') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 
 let IX, CH, IT = {}, JG = null, seq = 0;
-const RF = {};
+const RF = {}, LN = {};  // role files, MetaBot lane tables per role
 const st = {role: 'jungle', me: '', vs: '', sort: 'n', dir: -1, all: false, focusHead: false};
 
 const nm = id => IX.names[id]?.[0] || id;
@@ -407,17 +426,52 @@ const adv = x => !x ? '—' : x === 'EVEN' ? '五五开' : nm(x);
 const advCls = (x, me) => !x || x === 'EVEN' ? 'flat' : (x === me || x === nm(me) || norm(x) === norm(nm(me))) ? 'up' : 'down';
 const laneLabel = role => role === 'jungle' ? '前期优势' : '对线优势';
 
+// MetaBot lane stats at 15:00, from a's side. MetaBot only has a table for each champion's main
+// role, and prints every row from the OPPONENT's side: row b on a's page is b's lead over a.
+function laneFor(role, a, b) {
+  const L = LN[role] || {}, fa = L[a]?.r?.[b], fb = L[b]?.r?.[a];
+  const neg = v => v == null ? null : -v;
+  // b's page prints the row from a's side, so its numbers are shown as they stand; a's own page needs the sign flipped
+  if (fb) return {gd: fb[0], cs: fb[1], xp: fb[2], n: fb[3], lane: fb[4], src: b, flip: false, patch: L[b].p};
+  if (fa) return {gd: -fa[0], cs: neg(fa[1]), xp: neg(fa[2]), n: fa[3], lane: -fa[4], src: a, flip: true, patch: L[a].p};
+  return null;
+}
+const laneCls = l => l.lane > 0 ? 'up' : l.lane < 0 ? 'down' : 'flat';
+const laneUrl = id => `https://metabot.gg/en/league/champion/${encodeURIComponent(id)}/counters`;
+// MetaBot's terms: reused figures carry a followed link (no nofollow) to the page they came from
+const laneLink = (l, role, text, a, b) => `<a href="${laneUrl(l.src)}" target="_blank" rel="noopener" title="来源：MetaBot.GG ${esc(nm(l.src))} ${ROLE[role]}对位表${l.flip ? `。那张表从 ${esc(nm(b))} 一侧写，金币是 ${sgn(-l.gd)}；这里换成 ${esc(nm(a))} 一侧` : ''}">${text}</a>`;
+function laneBox(role, a, b) {
+  const l = laneFor(role, a, b), L = LN[role] || {};
+  if (!l) {
+    const why = LN[role] == null ? '对线数据这次没加载成功，换个英雄或刷新页面会再试。'
+      : !Object.keys(L).length ? '这次部署还没有对线数据。'
+      : L[a] || L[b] ? `MetaBot 的 ${esc(nm(L[a] ? a : b))} ${ROLE[role]}对位表里没有 ${esc(nm(L[a] ? b : a))}，多半是这一对局数太少。`
+      : `MetaBot 只按每个英雄的主位置出对位表，这里没有 ${esc(nm(a))} 或 ${esc(nm(b))} 的${ROLE[role]}对位表，所以这一对没有对线数据。`;
+    return `<div class="lane none"><div class="lane-h"><h2>对线 · 15 分钟</h2></div><p class="note">${why}</p></div>`;
+  }
+  const c = laneCls(l);
+  const v = l.lane > 0 ? `${esc(nm(a))} 赢线` : l.lane < 0 ? `${esc(nm(b))} 赢线` : '看不出谁赢线';
+  return `<div class="lane"><div class="lane-h"><h2>对线 · 15 分钟</h2><span>翡翠及以上 · ${num(l.n)} 局</span></div>
+    <p class="lane-v ${c}">${v}</p>
+    <dl><div><dt>金币</dt><dd class="${c}">${sgn(l.gd)}</dd></div><div><dt>经验</dt><dd>${sgn(l.xp)}</dd></div><div><dt>补刀</dt><dd>${sgn(l.cs, 1)}</dd></div></dl>
+    <p class="note">数字是 ${esc(nm(a))} 减 ${esc(nm(b))}，正数是 ${esc(nm(a))} 领先；赢线、输线是 MetaBot 的判定，样本不够时它不下结论。来源：${laneLink(l, role, `MetaBot.GG · ${esc(nm(l.src))} ${ROLE[role]}对位表`, a, b)}（版本 ${esc(l.patch)}，北美、欧西、韩服排位）${l.flip ? `。那张表从对手一侧写数字，这里换成了 ${esc(nm(a))} 一侧，正负号相反` : ''}。</p></div>`;
+}
+
 async function getJSON(url) {
   const r = await fetch(url, {cache: 'no-cache'});
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
 async function loadRole(r) {
+  // lane files are newer than role files: a deploy without one (404) still works, just without lane
+  // stats; any other failure leaves LN[r] null so the next render asks again
+  const laneP = LN[r] != null ? null : getJSON(`data/lane-${r}.json`).catch(e => /HTTP 404/.test(e.message) ? {} : null);
   if (!RF[r]) {
     const d = await getJSON(`data/role-${r}.json`);
     for (const c of Object.values(d)) c.emap = new Map(c.enemy.map(e => [e[0], [e[1], e[2]]]));
     RF[r] = d;
   }
+  if (laneP) LN[r] = await laneP;
   if (r === 'jungle' && !JG) JG = await getJSON('data/jungle.json');
   return RF[r];
 }
@@ -577,8 +631,8 @@ function buildBox(rf, a, role) {
   </section>`;
 }
 
-function oppList(rf, a) {
-  return rf[a].enemy.map(([id]) => ({id, m: mu(rf, a, id), t: tags(rf, a, id)})).filter(x => x.m);
+function oppList(rf, a, role) {
+  return rf[a].enemy.map(([id]) => ({id, m: mu(rf, a, id), t: tags(rf, a, id), l: laneFor(role, a, id)})).filter(x => x.m);
 }
 function oppRow(rf, a, x, role, opt = {}) {
   const self = rf[a].wr, d = x.m.wr - self;
@@ -589,29 +643,31 @@ function oppRow(rf, a, x, role, opt = {}) {
     <td class="r ${x.m.cls}"><b>${pc(x.m.wr)}</b></td>
     <td class="ci" title="95% 区间 ${pct(x.m.lo)}–${pct(x.m.hi)}">${ciBar(x.m.wr, x.m.lo, x.m.hi, x.m.cls)}</td>
     <td class="r cd">${num(x.m.n)}</td>
+    ${opt.short ? '' : `<td class="r lanec ${x.l ? laneCls(x.l) : ''}">${x.l ? laneLink(x.l, role, sgn(x.l.gd), a, x.id) : '<span class="cd">—</span>'}</td>`}
     ${opt.short ? '' : `<td class="r hide-m ${dc}">${signed(d)}</td><td class="hide-m ${advCls(x.t.lane, a)}">${x.t.lane ? esc(adv(x.t.lane)) : ''}</td><td class="hide-m ${advCls(x.t.solo, a)}">${x.t.solo ? esc(adv(x.t.solo)) : ''}</td>`}</tr>`;
 }
 function oppHead(a, role, short) {
   const th = (k, label, tip, cls = '') => `<th scope="col" class="${cls}" ${st.sort === k ? `aria-sort="${st.dir < 0 ? 'descending' : 'ascending'}"` : ''} title="${esc(tip)}"><button type="button" class="sb" data-s="${k}" data-fk="sort-${k}">${label}${svg(st.sort === k ? (st.dir < 0 ? 'down' : 'upc') : 'sort')}</button></th>`;
   if (short) return `<tr><th scope="col">对手</th><th scope="col" class="r">${esc(nm(a))} 胜率</th><th scope="col">95% 区间</th><th scope="col" class="r">局数</th></tr>`;
-  return `<tr><th scope="col">对手</th>${th('wr', '胜率', `${nm(a)} 的胜率，两边视角平均`, 'r')}${th('lb', '95% 区间', '按区间下限排：越靠前越稳定打得过')}${th('n', '局数', '两边视角平均的局数', 'r')}<th scope="col" class="r hide-m" title="对位胜率减去 ${esc(nm(a))} 在这个位置的整体胜率">比自身</th><th scope="col" class="hide-m">OP.GG ${laneLabel(role)}</th><th scope="col" class="hide-m">OP.GG 单杀优势</th></tr>`;
+  return `<tr><th scope="col">对手</th>${th('wr', '胜率', `${nm(a)} 的胜率，两边视角平均`, 'r')}${th('lb', '<span><span class="hide-m">95% </span>区间</span>', '95% 区间，按区间下限排：越靠前越稳定打得过')}${th('n', '局数', '两边视角平均的局数', 'r')}${th('gd', '<span>对线<span class="hide-m">金币</span></span>', `15 分钟金币差，${nm(a)} 减对面（MetaBot，翡翠及以上）；颜色是 MetaBot 的赢线、输线判定`, 'r')}<th scope="col" class="r hide-m" title="对位胜率减去 ${esc(nm(a))} 在这个位置的整体胜率">比自身</th><th scope="col" class="hide-m">OP.GG ${laneLabel(role)}</th><th scope="col" class="hide-m">OP.GG 单杀优势</th></tr>`;
 }
 function oppBox(rf, a, b, role) {
-  let list = oppList(rf, a);
-  if (st.sort !== 'n') list = list.filter(x => x.m.n >= MIN_N);
-  const key = {n: x => x.m.n, wr: x => x.m.wr, lb: x => x.m.lo}[st.sort];
+  let list = oppList(rf, a, role);
+  if (st.sort === 'gd') list = list.filter(x => x.l && x.l.n >= LANE_MIN);
+  else if (st.sort !== 'n') list = list.filter(x => x.m.n >= MIN_N);
+  const key = {n: x => x.m.n, wr: x => x.m.wr, lb: x => x.m.lo, gd: x => x.l.gd}[st.sort];
   list.sort((p, q) => (key(p) - key(q)) * st.dir);
-  const pin = b ? oppList(rf, a).find(x => x.id === b) : null;
+  const pin = b ? oppList(rf, a, role).find(x => x.id === b) : null;
   const rest = pin ? list.filter(x => x.id !== b) : list;
   const shown = st.all ? rest : rest.slice(0, 20);
-  return `<section class="box"><div class="bh"><h2><span class="sq"></span>${esc(nm(a))} 对所有对手</h2><span>点对手看这一对；按胜率或区间排时只列 ${num(MIN_N)} 局以上</span></div>
+  return `<section class="box"><div class="bh"><h2><span class="sq"></span>${esc(nm(a))} 对所有对手</h2><span>点对手看这一对；按胜率或区间排时只列 ${num(MIN_N)} 局以上，按对线金币排时只列 MetaBot 有数据、${num(LANE_MIN)} 局以上的</span></div>
     <div class="scroll"><table id="opp"><thead>${oppHead(a, role, false)}</thead>
-    <tbody>${pin ? oppRow(rf, a, pin, role, {pin: true}) : ''}${shown.map(x => oppRow(rf, a, x, role)).join('')}</tbody></table></div>
+    <tbody>${pin ? oppRow(rf, a, pin, role, {pin: true}) : ''}${shown.map(x => oppRow(rf, a, x, role)).join('')}${!shown.length && st.sort === 'gd' ? `<tr><td colspan="8" class="cd">MetaBot 没有 ${esc(nm(a))} 在${ROLE[role]}的对线数据，或者每一对都不到 ${num(LANE_MIN)} 局。</td></tr>` : ''}</tbody></table></div>
     ${rest.length > 20 ? `<details class="more"${st.all ? ' open' : ''}><summary id="more" data-fk="more">${svg('chev')}${st.all ? '只看前 20 个' : `显示全部 ${rest.length} 个`}</summary></details>` : ''}
   </section>`;
 }
 function bestWorst(rf, a, role) {
-  const list = oppList(rf, a).filter(x => x.m.n >= MIN_N);
+  const list = oppList(rf, a, role).filter(x => x.m.n >= MIN_N);
   const best = list.slice().sort((p, q) => q.m.lo - p.m.lo).slice(0, 6);
   const worst = list.slice().sort((p, q) => p.m.hi - q.m.hi).slice(0, 6);
   const box = (title, tip, arr) => `<section class="box"><div class="bh"><h2>${title}</h2><span>${tip}</span></div>${arr.length ? `<div class="scroll"><table><thead>${oppHead(a, role, true)}</thead><tbody>${arr.map(x => oppRow(rf, a, x, role, {short: true})).join('')}</tbody></table></div>` : '<p class="note in">没有局数够的对手。</p>'}</section>`;
@@ -687,6 +743,7 @@ async function render() {
             ${m ? `<small><span class="nw">${esc(nm(a))} 对位胜率 <b class="${m.cls}">${pc(m.wr)}</b></span> · <span class="nw">95% 区间 ${pct(m.lo)}–${pct(m.hi)}</span> · <span class="nw">约 ${num(m.n)} 局</span></small>
             <div class="bigbar">${(() => { const [x0, x1] = bigAxis(m.lo, m.hi), q = (x1 - x0) / 4; return ciBar(m.wr, m.lo, m.hi, m.cls, x0, x1) + `<div class="ticks">${[0, 1, 2, 3, 4].map(k => `<span style="left:${k * 25}%">${x0 + k * q}%</span>`).join('')}</div>`; })()}</div>` : ''}
           </div>${side(b, B, 'b')}</div>
+        ${laneBox(role, a, b)}
         <div class="tags">${tagList.length ? tagList.join('') : `<span class="tag none">OP.GG 只给每个英雄最常碰到的 ${IX.opggTop} 个对手打标签，这一对没有</span>`}</div>
         ${t.tip ? `<p class="note pad">OP.GG 给 ${esc(nm(a))} 的提示：${esc(t.tip)}</p>` : ''}
         ${timeline([a, b], rf)}
