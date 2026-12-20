@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对位查询</title>
+<meta name="claude:search" content="英雄联盟五个位置的对位查询页。选位置和两个英雄，看对位胜率和置信区间、对线优势方、单杀优势方、按游戏时长的胜率、打野全清时间和技能冷却；只选一个英雄时看它对所有对手的胜率表。深色界面，蓝方对红方配色，类似 lolalytics、OP.GG 的对位和克制页。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#10141b;--bg2:#171d27;--ink:#e9edf3;--mute:#9aa6b8;--rule:#2a3342;--blue:#3b82f6;--red:#e5484d;--gold:#f2c14e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+a{color:#9cc3ff}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.band{padding-block:clamp(22px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--bg2);border-bottom:1px solid var(--rule)}
+.top{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+header h1{font:700 30px/1.05 "Barlow Condensed","Noto Sans SC",sans-serif;margin:0}
+.meta{color:var(--mute);font-size:14px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+nav button{min-height:44px;padding:0 18px;border:1px solid var(--rule);background:transparent;border-radius:6px}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:end;margin-top:16px}
+.pick label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.pick input{width:100%;min-height:48px;padding:0 14px;font-size:16px;background:var(--bg);border:1px solid var(--rule);border-radius:6px}
+.pick .me input{border-color:var(--blue)}.pick .vs input{border-color:var(--red)}
+.pick > button{min-height:48px;padding:0 14px;background:transparent;border:1px solid var(--rule);border-radius:6px;font-size:14px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute);align-items:center}
+.quick button{min-height:36px;padding:0 12px;background:transparent;border:1px solid var(--rule);border-radius:999px;font-size:14px}
+.hero h2{font:700 clamp(30px,5vw,48px)/1.05 "Barlow Condensed","Noto Sans SC",sans-serif;margin:0 0 20px}
+.duel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px}
+.side{display:flex;align-items:center;gap:16px;margin:0}
+.side.b{flex-direction:row-reverse;text-align:right}
+.side img{width:clamp(72px,12vw,116px);aspect-ratio:1;border-radius:12px;border:3px solid var(--blue)}
+.side.b img{border-color:var(--red)}
+.side b{display:block;font:700 clamp(26px,4vw,40px)/1 "Barlow Condensed",sans-serif}
+.side span{color:var(--mute)}
+.vs{text-align:center;font:700 24px "Barlow Condensed",sans-serif;color:var(--mute)}
+.vs button{display:block;margin:8px auto 0;min-height:44px;padding:0 14px;font:500 14px "Noto Sans SC",sans-serif;background:var(--bg2);border:1px solid var(--rule);border-radius:6px}
+.split{display:flex;height:56px;margin-top:28px;border-radius:8px;overflow:hidden;font:700 24px "Barlow Condensed",sans-serif;position:relative}
+.split div{display:flex;align-items:center;padding:0 14px;white-space:nowrap}
+.split .sa{background:var(--blue)}.split .sb{background:var(--red);flex:1;justify-content:flex-end}
+.split i{position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed #fff9}
+.ci{margin:14px 0 0;font-size:17px}
+.alt{margin:4px 0 0;color:var(--mute);font-size:14px}
+.solo{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.solo img{width:clamp(80px,12vw,112px);aspect-ratio:1;border-radius:12px;border:3px solid var(--blue)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.facts div{padding:16px 16px 16px 0}
+.facts small{display:block;color:var(--mute);font-size:13px}
+.facts strong{display:block;font:700 30px/1.15 "Barlow Condensed","Noto Sans SC",sans-serif;margin-top:4px}
+.facts em{font-style:normal;font-size:13px;color:var(--mute)}
+section h3{font:700 clamp(24px,3vw,32px)/1.1 "Barlow Condensed","Noto Sans SC",sans-serif;margin:0 0 6px}
+.note{color:var(--mute);font-size:14px;margin:0 0 18px;max-width:72ch}
+.alt-band{background:var(--bg2)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rows{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;align-items:center}
+.row > span{color:var(--mute);font-size:14px}
+.bars{display:grid;gap:4px}
+.bar{position:relative;height:24px;background:#ffffff0d;border-radius:4px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.bar i.low{opacity:.35}
+.bar b{position:absolute;top:0;line-height:24px;font-size:13px;font-weight:500;padding:0 6px;white-space:nowrap}
+.bar u{position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid #fff7;text-decoration:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px}
+.clear{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.clear strong{font:700 22px "Barlow Condensed",sans-serif}
+.clear .bar{height:10px;margin:4px 0 6px}
+.clear p{margin:0;font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--rule);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td button.op{background:none;border:0;padding:6px 0;text-align:left;color:var(--ink);text-decoration:underline;text-decoration-color:#ffffff40;text-underline-offset:4px}
+td img{width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-right:8px}
+tr.hl td{background:#f2c14e1a}
+.cd{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.tag{font-size:13px;padding:2px 8px;border-radius:999px;white-space:nowrap;display:inline-block}
+.tag.up{background:#3b82f633;color:#9cc3ff}.tag.down{background:#e5484d33;color:#ff9ea1}.tag.flat{background:#ffffff14;color:var(--mute)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tools button{min-height:44px;padding:0 14px;background:transparent;border:1px solid var(--rule);border-radius:6px;font-size:14px}
+.tools button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.more{margin-top:12px;min-height:44px;padding:0 16px;background:var(--bg2);border:1px solid var(--rule);border-radius:6px}
+.empty{color:var(--mute)}
+footer{color:var(--mute);font-size:14px}
+footer ul{padding-left:1.2em;margin:8px 0}
+.err{color:#ff9ea1}
+@media(max-width:640px){
+ .pick{grid-template-columns:1fr}
+ .duel{grid-template-columns:1fr;text-align:center}
+ .side,.side.b{flex-direction:column;text-align:center}
+ .split{font-size:20px}
+ .row{grid-template-columns:1fr}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}
+}
+@media(prefers-reduced-motion:no-preference){.split div,.bar i{transition:width .3s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band" style="padding-block:18px">
+ <div class="wrap">
+  <div class="top"><h1>对位查询</h1><div class="meta" id="meta">加载数据中…</div></div>
+  <nav id="roles" aria-label="位置"></nav>
+  <form class="pick" id="pick" autocomplete="off">
+   <div class="me"><label for="me">我的英雄</label><input id="me" list="dl" placeholder="输入英文或中文名，如 Ekko 或 艾克"></div>
+   <button type="button" id="flip" title="交换两边">⇄ 交换</button>
+   <div class="vs"><label for="vs">对面英雄（不填就看对所有对手）</label><input id="vs" list="dl" placeholder="可以不填"></div>
+   <datalist id="dl"></datalist>
+  </form>
+  <div class="quick" id="quick"></div>
+ </div>
+</header>
+
+<main id="app"><p class="band">加载数据中…</p></main>
+
+<footer class="band">
+ <div class="wrap">
+  <h3 style="color:var(--ink)">数据从哪来</h3>
+  <ul>
+   <li>对位胜率、局数、按游戏时长的胜率：<a href="https://lolalytics.com" rel="noopener">lolalytics</a>，全球、金牌及以上，每 12 小时刷新。lolalytics 按每个玩家自己的段位筛对局，A 的页面和 B 的页面不是同一批对局，所以这里的对位胜率取两边的平均（DraftGap 的做法），两个原始数也都列出。</li>
+   <li>对线优势方、单杀优势方、建议打法、对手提示：<a href="https://github.com/opgginc/opgg-mcp" rel="noopener">OP.GG 官方 MCP</a>。只覆盖每个英雄最常见的几个对手，全段位，没有公开计算方法和样本数，每天刷新。</li>
+   <li>全清时间：<a href="https://jungleclear.lol" rel="noopener">JungleClear</a>，录像里的示范成绩，不是普通玩家平均，每周刷新。</li>
+   <li>技能、冷却、英雄名：Riot Data Dragon。</li>
+  </ul>
+  <p>这些是历史对局统计，受玩家水平、阵容、队友影响，不代表同条件单挑结果。置信区间是按局数算的 95% Wilson 区间，区间跨过 50% 就是看不出谁占优。</p>
+  <p id="errs"></p>
+  <p>本站与 Riot Games 无关。This project isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+ </div>
+</footer>
+
+<script>
+{
+const ROLE = {top:'上单', jungle:'打野', mid:'中单', adc:'射手', support:'辅助'};
+const STYLE = {defensive:'保守', aggressive:'激进', even:'均衡'};
+const TIME = ['15 分钟内', '15–20', '20–25', '25–30', '30–35', '35–40', '40 分钟以上'];
+const QUICK = [['jungle','Ekko'], ['mid','Ekko'], ['jungle','MonkeyKing'], ['jungle','Diana']];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (x, d = 1) => (x * 100).toFixed(d) + '%';
+const num = n => Math.round(n).toLocaleString('en-US');
+const wilson = (p, n) => {
+  if (!n) return [0, 1];
+  const z = 1.96, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d;
+  const h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+  return [c - h, c + h];
+};
+
+let IX, CH, JG = null;
+const RF = {};
+const st = {role: 'jungle', me: 'Ekko', vs: '', sort: 'n', all: false};
+
+const nm = id => IX.names[id]?.[0] || id;
+const zh = id => IX.names[id]?.[1] || '';
+const img = id => `img/${encodeURIComponent(id)}.png`;
+
+// matchup of a vs b in a role: average of a's page and b's page when both exist
+function mu(rf, a, b) {
+  const ra = rf[a]?.emap.get(b), rb = rf[b]?.emap.get(a);
+  if (!ra && !rb) return null;
+  const parts = [];
+  if (ra) parts.push({wr: ra[0], n: ra[1]});
+  if (rb) parts.push({wr: 100 - rb[0], n: rb[1]});
+  const wr = parts.reduce((s, x) => s + x.wr, 0) / parts.length;
+  const n = parts.reduce((s, x) => s + x.n, 0) / parts.length;
+  return {wr, n, ra, rb};
+}
+function verdict(wr, n, a, b) {
+  const [lo, hi] = wilson(wr / 100, n);
+  if (lo > 0.5) return {cls: 'up', text: nm(a) + ' 占优', lo, hi};
+  if (hi < 0.5) return {cls: 'down', text: nm(b) + ' 占优', lo, hi};
+  return {cls: 'flat', text: '看不出', lo, hi};
+}
+function tagsFor(rf, a, b) {
+  return rf[a]?.opgg?.[b] || null;
+}
+function tagsAny(rf, a, b) {
+  const t = rf[a]?.opgg?.[b], u = rf[b]?.opgg?.[a];
+  return {lane: t?.[0] ?? u?.[0], solo: t?.[1] ?? u?.[1], style: t?.[2], tip: t?.[3]};
+}
+const advText = x => !x ? '—' : x === 'EVEN' ? '五五开' : x;
+
+async function role(r) {
+  if (!RF[r]) {
+    const d = await fetch(`data/role-${r}.json`, {cache: 'no-cache'}).then(x => x.json());
+    for (const c of Object.values(d)) c.emap = new Map(c.enemy.map(e => [e[0], [e[1], e[2]]]));
+    RF[r] = d;
+  }
+  if (r === 'jungle' && !JG) JG = await fetch('data/jungle.json', {cache: 'no-cache'}).then(x => x.json());
+  return RF[r];
+}
+
+function timeRows(ids, rf) {
+  const colors = ['var(--blue)', 'var(--red)'];
+  const w = p => Math.max(2, Math.min(100, (p - 0.40) / 0.20 * 100));
+  return TIME.map((label, i) => `<div class="row"><span>${label}</span><div class="bars">${ids.map((id, k) => {
+    const t = rf[id]?.time?.[i];
+    if (!t || !t[0]) return `<div class="bar"><u></u><b class="empty">没有数据</b></div>`;
+    const p = t[1] / t[0], low = t[0] < 1000;
+    return `<div class="bar" title="${num(t[0])} 局"><u></u><i class="${low ? 'low' : ''}" style="width:${w(p)}%;background:${colors[k]}"></i><b>${pct(p)} · ${num(t[0])} 局</b></div>`;
+  }).join('')}</div></div>`).join('');
+}
+
+function oppTable(rf, a, b) {
+  const me = rf[a];
+  let list = me.enemy.map(([id]) => ({id, m: mu(rf, a, id), t: tagsAny(rf, a, id)})).filter(x => x.m);
+  if (st.sort === 'n') list.sort((x, y) => y.m.n - x.m.n);
+  else {
+    list = list.filter(x => x.m.n >= 1000);
+    list.sort((x, y) => st.sort === 'hi' ? y.m.wr - x.m.wr : x.m.wr - y.m.wr);
+  }
+  oppRows = list;
+  const shown = st.all ? list : list.slice(0, 25);
+  const rows = shown.map(x => {
+    const v = verdict(x.m.wr, x.m.n, a, x.id);
+    const tag = x.t.lane || x.t.solo ? `${esc(advText(x.t.lane))} / ${esc(x.t.solo ? nm(x.t.solo) === x.t.solo ? x.t.solo : x.t.solo : '—')}` : '';
+    return `<tr class="${x.id === b ? 'hl' : ''}"><td><button type="button" class="op" data-vs="${esc(x.id)}"><img src="${img(x.id)}" alt="">${esc(nm(x.id))} <span class="cd">${esc(zh(x.id))}</span></button></td><td class="num">${x.m.wr.toFixed(1)}%</td><td class="num">${pct(v.lo)}–${pct(v.hi)}</td><td class="num">${num(x.m.n)}</td><td>${tag}</td><td><span class="tag ${v.cls}">${esc(v.text)}</span></td></tr>`;
+  }).join('');
+  return `<section class="band alt-band"><div class="wrap">
+    <h3>${esc(nm(a))}（${ROLE[st.role]}）对所有对手</h3>
+    <p class="note">胜率是 ${esc(nm(a))} 的，取两边视角平均。按胜率排时只列 1,000 局以上的对手。"OP.GG 对线 / 单杀"只有最常见的几个对手有。点对手名字看这一对的详情。</p>
+    <div class="tools">
+      <button type="button" data-s="n" aria-pressed="${st.sort === 'n'}">按局数</button>
+      <button type="button" data-s="hi" aria-pressed="${st.sort === 'hi'}">${esc(nm(a))} 最好打的</button>
+      <button type="button" data-s="lo" aria-pressed="${st.sort === 'lo'}">${esc(nm(a))} 最难打的</button>
+    </div>
+    <div class="scroll"><table class="stack" id="opp"><thead><tr><th>对手</th><th class="num">胜率</th><th class="num">95% 区间</th><th class="num">局数</th><th>OP.GG 对线 / 单杀</th><th>结论</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${list.length > 25 ? `<button type="button" class="more" id="more">${st.all ? '只看前 25 个' : `显示全部 ${list.length} 个`}</button>` : ''}
+  </div></section>`;
+}
+
+function skillTable(a, b) {
+  const ca = CH[a], cb = b ? CH[b] : null;
+  const row = (slot, x, y) => `<tr><td><b>${slot}</b></td><td>${esc(x.name)}<div class="cd">${x.cd ? esc(x.cd.join('/')) + ' 秒' : ''}</div></td>${cb ? `<td>${esc(y.name)}<div class="cd">${y.cd ? esc(y.cd.join('/')) + ' 秒' : ''}</div></td>` : ''}</tr>`;
+  const rows = [row('被动', {name: ca.passive}, {name: cb?.passive})].concat(ca.spells.map((s, i) => row(s.slot, s, cb?.spells[i]))).join('');
+  return `<section class="band"><div class="wrap"><h3>技能冷却${cb ? '对比' : ''}</h3>
+    <p class="note">Riot Data Dragon ${esc(IX.ddragon)}，各技能等级的基础冷却，没算技能急速。</p>
+    <div class="scroll"><table><thead><tr><th></th><th>${esc(nm(a))}</th>${cb ? `<th>${esc(nm(b))}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div></div></section>`;
+}
+
+function clears(ids) {
+  if (st.role !== 'jungle') return '';
+  const colors = ['var(--blue)', 'var(--red)'];
+  const all = ids.flatMap(id => (JG[id] || []).map(c => c[1])).filter(Boolean);
+  if (!all.length) return `<section class="band alt-band"><div class="wrap"><h3>刷野速度：全清时间</h3><p class="note">JungleClear 没有${ids.map(nm).join('、')}的路线。</p></div></section>`;
+  const lo = Math.min(...all) - 10, hi = Math.max(...all) + 5;
+  const col = (id, k) => `<div><h4 style="margin:0 0 6px">${esc(nm(id))} ${esc(zh(id))}</h4>${(JG[id] || []).slice(0, 5).map(c => `<div class="clear"><strong>${esc(c[0])}</strong><div>
+      <div class="bar"><i style="width:${(c[1] - lo) / (hi - lo) * 100}%;background:${colors[k]}"></i></div>
+      <p>${esc(c[5])} 起手 · 惩戒 ${esc(c[2])} 次 · 版本 ${esc(c[3])} · ${esc(c[4])}${c[6] ? ` · <a href="${esc(c[6])}" rel="noopener">录像</a>` : ''}</p></div></div>`).join('') || '<p class="note">JungleClear 没有这个英雄的路线</p>'}</div>`;
+  return `<section class="band alt-band"><div class="wrap"><h3>刷野速度：全清时间</h3>
+    <p class="note">JungleClear 收录的录像示范成绩，快到慢排，每人最多 5 条。版本、惩戒次数不同不能直接比；这是熟练玩家的上限，不是普通对局平均。</p>
+    <div class="cols">${ids.map(col).join('')}</div></div></section>`;
+}
+
+function notIn(id) {
+  const has = Object.keys(ROLE).filter(r => IX.roles[r].some(x => x[0] === id));
+  return `<section class="band"><div class="wrap"><p>${esc(nm(id))} 在${ROLE[st.role]}的对局太少，没有拉数据。${has.length ? `有数据的位置：${has.map(r => `<a href="#${r}-${esc(id)}">${ROLE[r]}</a>`).join('、')}` : ''}</p></div></section>`;
+}
+
+async function render() {
+  document.querySelectorAll('#roles button').forEach(x => x.setAttribute('aria-pressed', x.dataset.r === st.role));
+  $('#dl').innerHTML = IX.roles[st.role].map(x => `<option value="${esc(nm(x[0]))} ${esc(zh(x[0]))}"></option>`).join('');
+  $('#me').value = st.me ? `${nm(st.me)} ${zh(st.me)}` : '';
+  $('#vs').value = st.vs ? `${nm(st.vs)} ${zh(st.vs)}` : '';
+  const rf = await role(st.role);
+  const a = st.me, b = st.vs;
+  if (!a) { $('#app').innerHTML = `<section class="band"><div class="wrap"><p class="empty">先在上面选你的英雄。</p></div></section>`; return; }
+  if (!rf[a]) { $('#app').innerHTML = notIn(a); return; }
+  const A = rf[a];
+
+  let html = '';
+  if (b && rf[b]) {
+    const m = mu(rf, a, b);
+    const t = tagsAny(rf, a, b);
+    const v = m ? verdict(m.wr, m.n, a, b) : null;
+    const head = !m ? `${nm(a)} 对 ${nm(b)}：没有对位数据` : v.cls === 'flat' ? `${nm(a)} 对 ${nm(b)}：看不出谁占优` : `${v.cls === 'up' ? nm(a) : nm(b)} 占优：${nm(a)} 胜率 ${m.wr.toFixed(1)}%`;
+    const split = m ? m.wr : 50;
+    const parts = m ? [m.ra && `${nm(a)} 页面（${nm(a)} 玩家金牌以上）：${nm(a)} ${m.ra[0].toFixed(1)}%，${num(m.ra[1])} 局`, m.rb && `${nm(b)} 页面（${nm(b)} 玩家金牌以上）：${nm(b)} ${m.rb[0].toFixed(1)}%，${num(m.rb[1])} 局`].filter(Boolean).join('；') : '';
+    html += `<section class="band hero"><div class="wrap">
+      <h2>${esc(head)}</h2>
+      <div class="duel">
+        <figure class="side a"><img src="${img(a)}" alt=""><figcaption><b>${esc(nm(a))}</b><span>${esc(zh(a))} · ${ROLE[st.role]}</span></figcaption></figure>
+        <div class="vs">VS<button id="swap" type="button">换到 ${esc(nm(b))} 这边看</button></div>
+        <figure class="side b"><img src="${img(b)}" alt=""><figcaption><b>${esc(nm(b))}</b><span>${esc(zh(b))} · ${ROLE[st.role]}</span></figcaption></figure>
+      </div>
+      <div class="split" role="img" aria-label="${esc(nm(a))} 胜率 ${split.toFixed(1)}%"><div class="sa" style="width:${split}%">${split.toFixed(1)}%</div><div class="sb">${(100 - split).toFixed(1)}%</div><i></i></div>
+      ${m ? `<p class="ci">${esc(nm(a))} 对 ${esc(nm(b))} 胜率 <b>${m.wr.toFixed(1)}%</b>（95% 区间 ${pct(v.lo)}–${pct(v.hi)}），约 ${num(m.n)} 局。比 ${esc(nm(a))} 在这个位置的平均 ${A.wr.toFixed(1)}% ${m.wr >= A.wr ? '高' : '低'} ${Math.abs(m.wr - A.wr).toFixed(1)} 个百分点。</p><p class="alt">两边原始数：${esc(parts)}</p>` : ''}
+    </div></section>
+    <section class="band" style="padding-top:0"><div class="wrap">
+      <div class="facts">
+        <div><small>对线优势方</small><strong>${esc(advText(t.lane))}</strong><em>OP.GG 标签</em></div>
+        <div><small>单杀优势方</small><strong>${esc(advText(t.solo))}</strong><em>OP.GG 标签，没有比率</em></div>
+        <div><small>${esc(nm(a))} 建议打法</small><strong>${esc(STYLE[t.style] || t.style || '—')}</strong><em>OP.GG</em></div>
+        <div><small>位置整体胜率</small><strong>${A.wr.toFixed(1)}% / ${rf[b].wr.toFixed(1)}%</strong><em>lolalytics 评级 ${esc(A.tier)} / ${esc(rf[b].tier)}</em></div>
+      </div>
+      ${t.tip ? `<p class="note" style="margin-top:16px">OP.GG 对手提示（给 ${esc(nm(a))}）：${esc(t.tip)}</p>` : !t.lane ? `<p class="note" style="margin-top:16px">OP.GG 标签只覆盖每个英雄最常见的 ${IX.opggTop} 个对手，这一对没有。</p>` : ''}
+    </div></section>
+    <section class="band alt-band"><div class="wrap">
+      <h3>几分钟打得过：按游戏时长的胜率</h3>
+      <p class="note">两个英雄各自在这个位置的整体胜率，按对局在什么时候结束分段，不是这一对的对位数据。能看出谁偏前期、谁偏后期。少于 1,000 局的段颜色变淡。分段边界按 DraftGap 推断。</p>
+      <div class="legend"><span><i style="background:var(--blue)"></i>${esc(nm(a))}</span><span><i style="background:var(--red)"></i>${esc(nm(b))}</span><span>竖线是 50%</span></div>
+      <div class="rows">${timeRows([a, b], rf)}</div>
+    </div></section>
+    ${clears([a, b])}
+    ${skillTable(a, b)}`;
+  } else {
+    html += `<section class="band hero"><div class="wrap">
+      <div class="solo"><img src="${img(a)}" alt=""><div><h2 style="margin:0">${esc(nm(a))} ${esc(zh(a))} · ${ROLE[st.role]}</h2>
+      <p class="alt" style="font-size:16px">${b ? `${esc(nm(b))} 在${ROLE[st.role]}没有数据，先看 ${esc(nm(a))} 对所有对手。` : '在上面填对面英雄，看这一对的详情。'}</p></div></div>
+      <div class="facts" style="margin-top:20px">
+        <div><small>胜率</small><strong>${A.wr.toFixed(1)}%</strong><em>这一档平均 ${A.avgWr.toFixed(1)}%</em></div>
+        <div><small>局数</small><strong>${num(A.n)}</strong><em>全球金牌及以上</em></div>
+        <div><small>lolalytics 评级</small><strong>${esc(A.tier)}</strong><em>位置第 ${esc(A.rank)}${A.rankTotal ? ' / ' + esc(A.rankTotal) : ''}</em></div>
+        <div><small>出场率</small><strong>${A.pr}%</strong><em>在这个位置</em></div>
+      </div>
+    </div></section>
+    <section class="band alt-band"><div class="wrap">
+      <h3>按游戏时长的胜率</h3>
+      <p class="note">按对局在什么时候结束分段，看 ${esc(nm(a))} 偏前期还是偏后期。少于 1,000 局的段颜色变淡。</p>
+      <div class="rows">${timeRows([a], rf)}</div>
+    </div></section>
+    ${clears([a])}
+    ${skillTable(a, null)}`;
+  }
+  html += oppTable(rf, a, b);
+  $('#app').innerHTML = html;
+
+  const sw = $('#swap'); if (sw) sw.onclick = () => go(st.role, b, a);
+  document.querySelectorAll('.tools button').forEach(x => x.onclick = () => { st.sort = x.dataset.s; render(); });
+  document.querySelectorAll('button.op').forEach(x => x.onclick = () => { go(st.role, a, x.dataset.vs); scrollTo({top: 0}); });
+  const mo = $('#more'); if (mo) mo.onclick = () => { st.all = !st.all; render(); };
+}
+
+let oppRows = [];
+addEventListener('claude:export', e => e.detail.setRows('#opp', oppRows.map(x => ({'对手': nm(x.id), '胜率': x.m.wr.toFixed(1) + '%', '局数': Math.round(x.m.n), 'OP.GG 对线': advText(x.t.lane), 'OP.GG 单杀': advText(x.t.solo)}))));
+
+function go(r, a, b) {
+  location.hash = [r, a, b].filter(Boolean).join('-');
+}
+function fromHash() {
+  const [r, a, b] = location.hash.slice(1).split('-');
+  if (ROLE[r]) { st.role = r; st.me = IX.names[a] ? a : ''; st.vs = IX.names[b] ? b : ''; }
+  st.all = false;
+  render();
+}
+function lookup(text) {
+  const t = text.trim().toLowerCase();
+  if (!t) return '';
+  const ids = Object.keys(IX.names);
+  const exact = ids.find(id => {
+    const [en, z] = IX.names[id];
+    return t === id.toLowerCase() || t === en.toLowerCase() || t === z || t === `${en} ${z}`.toLowerCase();
+  });
+  if (exact) return exact;
+  const inRole = IX.roles[st.role].map(x => x[0]);
+  return inRole.find(id => nm(id).toLowerCase().startsWith(t) || zh(id).startsWith(t)) ||
+         ids.find(id => nm(id).toLowerCase().startsWith(t) || zh(id).startsWith(t)) || null;
+}
+
+function start(saved) {
+  fetch('data/index.json', {cache: 'no-cache'}).then(r => r.json()).then(async ix => {
+    IX = ix;
+    CH = await fetch('data/champs.json', {cache: 'no-cache'}).then(r => r.json());
+    const when = new Date(IX.updated).toLocaleString('zh-CN', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+    const count = Object.values(IX.roles).reduce((s, l) => s + l.length, 0);
+    $('#meta').textContent = `版本 ${IX.patch} · 全球 · 金牌及以上 · ${count} 个英雄位置 · 更新于 ${when}`;
+    $('#roles').innerHTML = Object.keys(ROLE).map(r => `<button type="button" data-r="${r}">${ROLE[r]}</button>`).join('');
+    document.querySelectorAll('#roles button').forEach(x => x.onclick = () => go(x.dataset.r, st.me, st.vs));
+    $('#quick').innerHTML = '常用：' + QUICK.map(([r, id]) => `<button type="button" data-r="${r}" data-id="${id}">${esc(nm(id))} ${ROLE[r]}</button>`).join('');
+    document.querySelectorAll('#quick button').forEach(x => x.onclick = () => go(x.dataset.r, x.dataset.id, ''));
+    const pickIn = (el, key) => el.addEventListener('change', () => {
+      const id = lookup(el.value);
+      if (id === null) { el.setCustomValidity('没找到这个英雄'); el.reportValidity(); return; }
+      el.setCustomValidity('');
+      if (key === 'me') go(st.role, id, st.vs === id ? '' : st.vs); else go(st.role, st.me, id);
+    });
+    pickIn($('#me'), 'me'); pickIn($('#vs'), 'vs');
+    $('#pick').addEventListener('submit', e => e.preventDefault());
+    $('#flip').onclick = () => st.vs && go(st.role, st.vs, st.me);
+    if (IX.errorCount) { const e = $('#errs'); e.className = 'err'; e.textContent = `这次刷新有 ${IX.errorCount} 个请求失败，页面用的是上次成功的数据：` + IX.errors.slice(0, 5).join('；'); }
+    addEventListener('hashchange', fromHash);
+    if (!location.hash && saved?.h) location.hash = saved.h;
+    else if (!location.hash) go('jungle', 'Ekko', '');
+    else fromHash();
+  }).catch(err => { $('#app').innerHTML = `<p class="band err">数据加载失败：${esc(err.message)}</p>`; });
+}
+window.claude?.hot?.snapshot?.(() => ({h: location.hash}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

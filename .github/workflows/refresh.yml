@@ -1,0 +1,72 @@
+name: refresh-and-deploy
+
+on:
+  schedule:
+    - cron: "17 3,15 * * *"   # every 12 hours (UTC)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["site/index.html"]   # page edits redeploy with the last data, no fetch
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore last data and caches
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            fetch/cache
+            site/data
+            site/img
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+
+      - name: Fetch data
+        if: github.event_name != 'push'
+        run: python -I fetch/fetch.py
+
+      - name: Save data and caches
+        if: always() && github.event_name != 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            fetch/cache
+            site/data
+            site/img
+          key: data-${{ github.run_id }}
+
+      - name: Check data exists
+        run: test -f site/data/index.json
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
