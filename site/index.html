@@ -372,6 +372,8 @@ footer a{color:inherit}
  .boxes{flex-basis:520px}
  .q{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
+/* best / worst opponents: two narrow lists; the names matter more than the interval bars */
+@media(min-width:821px) and (max-width:1700px){.bw .mini{display:none}.bw .orow{grid-template-columns:minmax(0,1fr) 52px!important}}
 @media(min-width:821px) and (max-width:1499px){
  :root{--hd:104px}
  header.bar{flex-wrap:wrap;align-content:center;row-gap:6px}
@@ -439,6 +441,8 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 .ric .rlk{position:absolute;top:-1px;right:0;width:13px;height:13px;color:inherit;filter:drop-shadow(0 0 1px #000)}
 .ric.lk{padding-bottom:2px}
 .slot.hasr .swr{max-width:calc(100% - 128px);overflow:hidden;text-overflow:ellipsis}
+.swn{font-style:normal}
+@media(max-width:1250px){.swn{display:none}}
 .sx{width:28px;height:28px;border-radius:4px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);display:grid;place-items:center;padding:0}
 .dmid{display:flex;flex-direction:column;min-height:0;min-width:0}
 .dtabs{display:flex;align-items:center;gap:4px;padding:0 var(--gap);border-bottom:1px solid var(--line);background:var(--bg)}
@@ -536,6 +540,12 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
  .dwrap{grid-template-columns:minmax(200px,22%) minmax(0,1fr) minmax(200px,22%)}
  .mtab{grid-template-columns:auto minmax(120px,1fr) minmax(150px,1fr) minmax(170px,1.2fr) auto;}
  .mtab .mo{display:none}
+}
+@media(min-width:821px) and (max-width:1250px){
+ .mtab{grid-template-columns:max-content minmax(88px,1fr) max-content minmax(96px,1.1fr) max-content}
+ .mtab .mw .mini,.mtab .mr .xs{display:none}
+ .mtr > span{padding:8px 6px}
+ .mtr .mk{white-space:nowrap}
 }
 /* ---------- phone ---------- */
 @media(max-width:820px){
@@ -738,7 +748,7 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 .bduo,.blane{margin:8px 0 0;font-size:var(--cap);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .bduo > b,.blane > b{color:var(--mute);font-weight:600;min-width:5em}
 .bsub,.bnote{margin:10px 0 0;font-size:var(--cap);color:var(--mute)}
-@media(max-width:820px){
+@media(max-width:1250px){
  .btab{grid-template-columns:minmax(0,1fr) auto}
  .brw .bl,.brw .bc{grid-column:1/-1}
  .brw .bc,.brw .bw,.brw .bn{border-top:0;padding-top:0}
@@ -848,7 +858,6 @@ const NICK = {
   Vladimir:'吸血鬼 vlad', Volibear:'狗熊 voli', Warwick:'狼人 ww', XinZhao:'xin', Yasuo:'快乐风男 yas', Yorick:'掘墓',
   Yuumi:'猫咪', Ziggs:'炸弹人', Zilean:'时光'
 };
-const CC_SOFT = new Set(['slow', 'blind', 'ground', 'cripple', 'nearsight']);
 // aiming tag (spell.t.tg) -> [chip, tooltip]; direction/location are legacy values of 'skill'; anything else gets no chip
 const TG = {unit: 'unit', skill: 'skill', either: 'either', auto: 'auto', direction: 'skill', location: 'skill'};
 const tgChip = t => { const g = t && Object.hasOwn(TG, t.tg) ? TG[t.tg] : null; return g ? `<span class="chip tg" title="${esc(Tt('tg.' + g + '.tip'))}">${T('tg.' + g)}</span>` : ''; };
@@ -874,16 +883,16 @@ const I18N = {zh: {
   'bot.expTip': e => `按两人各自胜率推算 ${e}`, 'bot.noDuo': '双人配合数据还没有或缺这一对，配合没算进去。',
   'bot.noCross': '跨线对位还没有数据，这两组按 0 算。', 'bot.laneH': '对线 15 分钟（MetaBot）',
   'bot.note': '上面都是整局胜率，只有 MetaBot 那两行是对线数据。',
-  'bot.about': '照搬 DraftGap 的算法：胜率换成 Elo 式分数，四个英雄各自的分数，加上四组对位和两组双人配合各自比两人胜率预期多出的分数（每组先补 1000 局预期胜率做平滑），我方减对面，再换回胜率；只算下路四人。颜色另按各项局数估出的 95% 区间判断。',
+  'bot.about': '照搬 DraftGap 的算法：胜率换成 Elo 式分数，四个英雄各自的分数，加上四组对位和两组双人配合各自比两人胜率预期多出的分数（每组先补 1000 局预期胜率做平滑），我方减对面，再换回胜率；只算下路四人。双人配合的预期里扣掉了一份平均偏高（两人的胜率各含一份，一起打只该算一份）。颜色另按各项局数估出的 95% 区间判断。',
   'd.me': '我', 'd.ally': '我方', 'd.enemy': '对面', 'd.meSide': '我', 'd.hover': '预选', 'd.guess': '猜', 'd.posGuessTip': '客户端没给你的位置，先用这个英雄最常打的位置或第一个空位',
   'd.rl.pred': (r, p) => `${r}，${p}%，点一下锁定`, 'd.rl.lock': r => `${r}，已锁定，点一下解锁`, 'd.rl.client': r => `${r}，来自客户端`,
   'd.rl.mine': r => `${r}，我的位置`, 'd.rl.mineTo': (r, p) => `${r}，这个英雄 ${p}% 的对局在这个位置，点一下换成我的位置`, 'd.rl.group': n => `${n} 的位置`,
   'd.clear': '清空', 'd.clearOf': n => `清空 ${n}`,
-  'd.emptySlot': (s, r) => `${s}${r}，空，点一下选英雄`, 'd.pickHere': '点这里选', 'd.slotWr': (me, w) => `${me} ${w}%`, 'd.few': '样本不足',
+  'd.emptySlot': (s, r) => `${s}${r}，空，点一下选英雄`, 'd.pickHere': '点这里选', 'd.slotWr': (me, w) => `<i class="swn">${me} </i>${w}%`, 'd.few': '样本不足',
   'd.bans': '禁用', 'd.banOf': n => `禁用 ${n}`, 'd.addBan': '加一个禁用', 'd.banSlot': '禁用', 'd.picking': '正在选：',
-  'd.colChamp': '英雄', 'd.colRoleWr': r => `${r}胜率`, 'd.colAvg': '对已选对手的平均胜率', 'd.colVsMe': me => `它对 ${me} 的胜率`, 'd.taken': '已选或已禁用',
+  'd.colChamp': '英雄', 'd.colRoleWr': r => `${r}胜率`, 'd.colAvg': '对这套阵容的预估胜率', 'd.colVsMe': me => `它对 ${me} 的胜率`, 'd.taken': '已选或已禁用',
   'd.noMatch': '没有叫这个名字的英雄。', 'd.searchPh': '搜英雄：中英文名、称号、外号都行', 'd.roleFilter': '按位置筛选',
-  'd.avgNote': '平均值只算有数据（至少 100 局）的对手，后面的 3/4 表示 4 个已知对手里 3 个有数据。同位置用两边页面的平均，只有一边有数时用那一边；不同位置用 lolalytics 这个英雄一侧的单边数据。',
+  'd.avgNote': '这个英雄自己的胜率，加上它对每个已知对手比预期多赢或少赢的部分。算法照搬 DraftGap：每组对位先补 1000 局预期胜率，局数少的不会冲到前面。没算队友。3/4 表示 4 个已知对手里 3 个有足够的数据。',
   'd.vsMeNote': me => `从 ${me} 的对位数据反过来算，表示对面选它时它的胜率。`,
   'd.passive': '被动', 'd.noHard': '没有硬控', 'd.noAbilityData': '没有技能数据',
   'd.ccTitle': '对面的控制技能', 'd.ccSub': '冷却秒数从 1 级到满级，没算急速', 'd.softShow': n => `显示减速等软控（${n}）`, 'd.softHide': '只看硬控',
@@ -891,7 +900,7 @@ const I18N = {zh: {
   'd.noOpgg': 'OP.GG 没有标签', 'd.full': '看完整对位', 
   'd.tblTitle': '逐个对位', 'd.colRole': '位置', 'd.colEnemy': '对手', 'd.colMyWr': me => `${me} 的胜率`,
   'd.colLane': '对线 · 15 分钟', 'd.colOpgg': 'OP.GG',
-  'd.tblNote': '同位置：两边页面的平均，和查询页一样，只有一边有数时用那一边并标“单边”；不同位置：lolalytics 这个英雄页面的单边数据，没有对面一侧可以平均。不到 100 局算样本不足。颜色只在 95% 区间整段离开 50% 时出现。',
+  'd.tblNote': '胜率取两边页面的平均，同位置和跨位置都一样；只有一边有数时用那一边，减去单边数据普遍偏高的部分，并标“单边”。不到 100 局算样本不足。颜色只在 95% 区间整段离开 50% 时出现。',
   'd.crossMissing': me => `这次的数据里没有 ${me} 的跨位置对位，只有同位置那一行有数。`,
   'd.noMe': '先在左边点"我"的格子，选你的英雄。', 'd.noRoleData': (me, r) => `${me} 在${r}的对局太少，没有统计。换个位置试试（格子右上角）。`,
   'd.champPage': '英雄页',
@@ -912,12 +921,12 @@ const I18N = {zh: {
   'when.all': '整局',
   'tl.none': '没有分时段的数据',
   'tl.flatPair': '每个时段都看不出谁更强',
-  'tl.flatOne': '每个时段都和 50% 分不开',
+  'tl.flatOne': '每个时段都和平均胜率分不开',
   'tl.mixed': '强弱来回变，看右边的图',
   'tl.mixedShort': '强弱来回变',
   'tl.end': t => t + '。',
   'tl.sep': '，',
-  'tl.item': o => o.pair ? {h: `<span class="cls">${o.when} <b class="${o.c}">${o.who} 强</b></span>`, t: `${o.when} ${o.who} 强`} : {h: `<span class="cls">${o.when} <span class="soft">${o.A}</span> <b class="${o.c}">${o.above ? '高于 50%' : '低于 50%'}</b></span>`, t: `${o.when}${o.A} 胜率${o.above ? '高于 50%' : '低于 50%'}`},
+  'tl.item': o => o.pair ? {h: `<span class="cls">${o.when} <b class="${o.c}">${o.who} 强</b></span>`, t: `${o.when} ${o.who} 强`} : {h: `<span class="cls">${o.when} <span class="soft">${o.A}</span> <b class="${o.c}">${o.above ? '高于平均' : '低于平均'}</b></span>`, t: `${o.when}${o.A} 胜率${o.above ? '高于平均' : '低于平均'}`},
   'tl.join': (ts, flat) => ts.join('，') + (flat ? '，其余时段看不出差别。' : '。'),
   'fav.on': (n, r) => `收藏${n ? ' ' + n : ''}（${r}）`,
   'fav.off': (n, r) => `取消收藏${n ? ' ' + n : ''}（${r}）`,
@@ -937,12 +946,12 @@ const I18N = {zh: {
   'ab.sub': '秒，1 级到满级，没算急速',
   'ch.min': '分钟',
   'ch.diff': '差值',
-  'ch.vs50': '比 50%',
+  'ch.vs50': '比平均',
   'ch.low': '局少',
   'ch.tip2': (t, a, pa, na, b, pb, nb) => `${t} 分钟：${a} ${pa}（${na} 局），${b} ${pb}（${nb} 局）`,
   'ch.tip1': (t, p, n) => `${t} 分钟：${p}，${n} 局`,
   'noData': '没有数据',
-  'ch.keyTip': pair => `竖条是 95% 区间；${pair ? '两边区间不重叠' : '区间不跨 50%'}的时段才有底色`,
+  'ch.keyTip': pair => `竖条是 95% 区间；${pair ? '两边区间不重叠' : '区间不跨同位置平均（虚线）'}的时段才有底色`,
   'ch.aria': '每段的数字见图下方和明细表格。',
   'tg.unit': '锁头',
   'tg.unit.tip': '点选目标，不能躲',
@@ -969,7 +978,7 @@ const I18N = {zh: {
   'q2.games': n => `翡翠及以上 ${n} 局`,
   'q2.flip': '原表从对手一侧写，正负号已换',
   'q3.pair': '各自整体数据，不是直接对位',
-  'q3.one': (b, r, a) => `${b} 在${r}局数不够，只画 ${a} 对 50%`,
+  'q3.one': (b, r, a) => `${b} 在${r}局数不够，只画 ${a} 对同位置平均`,
   'q3.by': '按对局结束的分钟分段',
   'q3.low': n => `标"局少"的不到 ${n} 局`,
   'q4.q': '会被单杀吗',
@@ -1003,7 +1012,7 @@ const I18N = {zh: {
   'raw.roleWr': '位置整体胜率',
   'raw.pr': '出场率',
   'raw.both': 'lolalytics 按每个玩家自己的段位筛对局，两边页面不是同一批对局，上面的结论取两边平均。',
-  'raw.one': n => `只有 ${n} 的页面有这一对的数据，上面的结论只用了这一边。`,
+  'raw.one': n => `只有 ${n} 的页面有这一对的数据。单边数据普遍偏高（金牌及以上玩家平均赢 50.9% 左右），上面的结论已经减去这部分。`,
   'time.min': t => `${t} 分钟`,
   'time.t': '每个时段的数字',
   'time.h': '按对局结束时间',
@@ -1082,7 +1091,7 @@ const I18N = {zh: {
   'c1.ans': (wc, w) => wc === 'flat' ? `和位置平均差不多<span class="soft">：胜率 <b>${w}%</b></span>` : `${wc === 'up' ? '比位置平均强' : '比位置平均弱'}<span class="soft">：胜率 </span><b class="${wc}">${w}%</b>`,
   'c1.cap': (avg, lo, hi, d) => `位置平均 ${avg}% · 95% 区间 ${lo}–${hi} · ${d >= 0 ? '高' : '低'} ${Math.abs(d).toFixed(1)} 个百分点`,
   'c1.tier': (rank, tot) => `lolalytics 评级 · 第 ${rank}${tot ? '/' + tot : ''}`,
-  'c2.cap': (a, r) => `${a} 在${r}的整体胜率，按对局结束的分钟分段`,
+  'c2.cap': (a, r) => `${a} 在${r}的整体胜率，按对局结束的分钟分段，跟同位置所有英雄的平均比`,
   'c3.few': '没有局数够的对手。',
   'c3.q': '最好打 / 最难打',
   'c3.ans': (b, w) => b || w ? `${b ? `最好打 ${b}` : ''}${b && w ? '<span class="soft">，</span>' : ''}${w ? `最难打 ${w}` : ''}` : '对谁都看不出明显差别',
@@ -1113,7 +1122,7 @@ const I18N = {zh: {
   'ago.h': n => `${n} 小时前`,
   'ago.d': n => `${n} 天前`,
   'updated': t => `${t}更新`,
-  'warn.stale': '数据超过 13 小时没更新',
+  'warn.stale': '数据超过 24 小时没更新',
   'warn.patch': n => `${n} 个英雄位置还是旧版本数据`,
   'warn.errors': n => `这次刷新有 ${n} 个请求失败，缺的部分用上次的数据（明细在页脚）`,
   'warn.sep': '；',
@@ -1131,8 +1140,8 @@ const I18N = {zh: {
   'q6.slotTip': '百分比是这一格里选这件的比例',
   'c1.tierL': '评级',
   'metaShort': (p, up) => `版本 ${p} · ${up}`,
-  'd.crossShort': '单边',
-  'd.crossTip': '跨位置：只有 lolalytics 这个英雄一侧的数据，没有对面一侧可以平均',
+  'd.crossShort': '跨线',
+  'd.crossTip': '跨位置：你们不在同一条线，这是整局胜率',
   'd.frMoved': w => `现在给 ${w} 选英雄`, 'd.oneSide': '单边数据',
   'g.nav': '对局', 'g.title': '最近的对局', 'g.blindLink': '盲评', 'g.back': '全部对局', 'g.thisGame': '这一局',
   'g.needLocal': '对局复盘要在本机运行助手程序才能用，公开网站上没有。', 'g.readme': '怎么运行：README 的 Live draft 一节',
@@ -1230,16 +1239,16 @@ const I18N = {zh: {
   'bot.expTip': e => `predicted from their own win rates: ${e}`, 'bot.noDuo': 'No duo data for this pair yet; synergy is left out.',
   'bot.noCross': 'No cross-lane data yet; those two pairs count as 0.', 'bot.laneH': 'Lane at 15:00 (MetaBot)',
   'bot.note': 'These are whole-game win rates; only the MetaBot rows are lane-only.',
-  'bot.about': "Ported from DraftGap: win rates become Elo-style ratings; the four champions' own ratings, plus how far each of the four matchups and the two duos is from what the champions' own win rates expect (each first padded with 1,000 games at that expected rate), yours minus theirs, turned back into a win rate; bot lane champions only. The colour uses a 95% range estimated from each part's games.",
+  'bot.about': "Ported from DraftGap: win rates become Elo-style ratings; the four champions' own ratings, plus how far each of the four matchups and the two duos is from what the champions' own win rates expect (each first padded with 1,000 games at that expected rate), yours minus theirs, turned back into a win rate; bot lane champions only. A duo's expected rate leaves out one share of the average lift (each champion's win rate carries one, their games together only one). The colour uses a 95% range estimated from each part's games.",
   'd.me': 'You', 'd.ally': 'Ally', 'd.enemy': 'Enemy', 'd.meSide': 'You', 'd.hover': 'Hovering', 'd.guess': 'guess', 'd.posGuessTip': 'The client sent no position for you; using this champion\'s main role or the first free one',
   'd.rl.pred': (r, p) => `${r}, ${p}%, click to lock`, 'd.rl.lock': r => `${r}, locked, click to unlock`, 'd.rl.client': r => `${r}, from the client`,
   'd.rl.mine': r => `${r}, my role`, 'd.rl.mineTo': (r, p) => `${r}, ${p}% of this champion's games, click to make it my role`, 'd.rl.group': n => `Roles of ${n}`,
   'd.clear': 'Clear', 'd.clearOf': n => `Clear ${n}`,
-  'd.emptySlot': (s, r) => `${s} ${r}, empty, click to pick`, 'd.pickHere': 'Click to pick', 'd.slotWr': (me, w) => `${me} ${w}%`, 'd.few': 'Too few games',
+  'd.emptySlot': (s, r) => `${s} ${r}, empty, click to pick`, 'd.pickHere': 'Click to pick', 'd.slotWr': (me, w) => `<i class="swn">${me} </i>${w}%`, 'd.few': 'Too few games',
   'd.bans': 'Bans', 'd.banOf': n => `Ban: ${n}`, 'd.addBan': 'Add a ban', 'd.banSlot': 'Ban', 'd.picking': 'Picking: ',
-  'd.colChamp': 'Champion', 'd.colRoleWr': r => `${r} WR`, 'd.colAvg': 'Avg WR vs enemies', 'd.colVsMe': me => `WR vs ${me}`, 'd.taken': 'Picked or banned',
+  'd.colChamp': 'Champion', 'd.colRoleWr': r => `${r} WR`, 'd.colAvg': 'Est. WR vs enemies', 'd.colVsMe': me => `WR vs ${me}`, 'd.taken': 'Picked or banned',
   'd.noMatch': 'No champion by that name.', 'd.searchPh': 'Search: English or Chinese name, title, nickname', 'd.roleFilter': 'Filter by role',
-  'd.avgNote': 'The average only uses enemies with data (100+ games); 3/4 means 3 of 4 known enemies have data. Same lane: both pages averaged, or the one page that has it. Other lanes: one-sided lolalytics data from this champion\'s page.',
+  'd.avgNote': 'The champion\'s own win rate, plus how much more or less than expected it wins against each known enemy. DraftGap\'s method: each pair is first padded with 1,000 games at the expected rate, so small samples do not top the list. Allies are not counted. 3/4 means 3 of 4 known enemies have enough data.',
   'd.vsMeNote': me => `Taken from ${me}'s matchup data, flipped: this champion's win rate if the enemy picks it.`,
   'd.passive': 'Passive', 'd.noHard': 'No hard CC', 'd.noAbilityData': 'No ability data',
   'd.ccTitle': 'Enemy crowd control', 'd.ccSub': 'Cooldowns in seconds, rank 1 to max, no haste', 'd.softShow': n => `Show slows etc. (${n})`, 'd.softHide': 'Hard CC only',
@@ -1247,7 +1256,7 @@ const I18N = {zh: {
   'd.noOpgg': 'No OP.GG tags', 'd.full': 'Full matchup', 
   'd.tblTitle': 'Each matchup', 'd.colRole': 'Role', 'd.colEnemy': 'Enemy', 'd.colMyWr': me => `${me} WR`,
   'd.colLane': 'Lane @ 15 min', 'd.colOpgg': 'OP.GG',
-  'd.tblNote': 'Same lane: both pages averaged, as on the matchup page; when only one page has it, that page alone, marked one-sided. Other lanes: one-sided data from this champion\'s lolalytics page, nothing to average with. Under 100 games counts as too few. Colour only when the 95% interval clears 50%.',
+  'd.tblNote': 'Win rates average both champions\' pages, same lane or not; when only one page has the pair, that page less the lift every one-sided figure carries, marked one-sided. Under 100 games counts as too few. Colour only when the 95% interval clears 50%.',
   'd.crossMissing': me => `No cross-lane data for ${me} in this refresh; only the same-lane row has numbers.`,
   'd.noMe': 'Pick your champion first: click the "You" slot on the left.', 'd.noRoleData': (me, r) => `Too few ${me} games in ${r}. Try another role (top right of the slot).`,
   'd.champPage': 'Champion page',
@@ -1269,12 +1278,12 @@ const I18N = {zh: {
   'when.all': 'all game',
   'tl.none': 'No data by game length',
   'tl.flatPair': 'Too close to call at every length',
-  'tl.flatOne': 'Not clearly off 50% at any length',
+  'tl.flatOne': 'Not clearly off the average at any length',
   'tl.mixed': 'Goes back and forth; see the chart',
   'tl.mixedShort': 'Goes back and forth',
   'tl.end': t => t + '.',
   'tl.sep': ', ',
-  'tl.item': o => o.pair ? {h: `<span class="cls"><b class="${o.c}">${o.who} stronger</b> ${o.when}</span>`, t: `${o.who} stronger ${o.when}`} : {h: `<span class="cls"><span class="soft">${o.A}</span> <b class="${o.c}">${o.above ? 'above 50%' : 'below 50%'}</b> ${o.when}</span>`, t: `${o.A} ${o.above ? 'above' : 'below'} 50% ${o.when}`},
+  'tl.item': o => o.pair ? {h: `<span class="cls"><b class="${o.c}">${o.who} stronger</b> ${o.when}</span>`, t: `${o.who} stronger ${o.when}`} : {h: `<span class="cls"><span class="soft">${o.A}</span> <b class="${o.c}">${o.above ? 'above average' : 'below average'}</b> ${o.when}</span>`, t: `${o.A} ${o.above ? 'above' : 'below'} average ${o.when}`},
   'tl.join': (ts, flat) => ts.join(', ') + (flat ? '; too close to call otherwise.' : '.'),
   'fav.on': (n, r) => `Favourite${n ? ' ' + n : ''} (${r})`,
   'fav.off': (n, r) => `Unfavourite${n ? ' ' + n : ''} (${r})`,
@@ -1294,12 +1303,12 @@ const I18N = {zh: {
   'ab.sub': 'seconds, rank 1 to max, no haste',
   'ch.min': 'Min',
   'ch.diff': 'Diff',
-  'ch.vs50': 'vs 50%',
+  'ch.vs50': 'vs avg',
   'ch.low': 'few',
   'ch.tip2': (t, a, pa, na, b, pb, nb) => `${t} min: ${a} ${pa} (${na} games), ${b} ${pb} (${nb} games)`,
   'ch.tip1': (t, p, n) => `${t} min: ${p}, ${n} games`,
   'noData': 'No data',
-  'ch.keyTip': pair => `Bars are 95% intervals; shaded where ${pair ? 'the two intervals do not overlap' : 'the interval clears 50%'}`,
+  'ch.keyTip': pair => `Bars are 95% intervals; shaded where ${pair ? 'the two intervals do not overlap' : 'the interval clears the role average (dashed)'}`,
   'ch.aria': 'Numbers per segment are under the chart and in the details table.',
   'tg.unit': 'Targeted',
   'tg.unit.tip': 'Click on a target; cannot be dodged',
@@ -1326,7 +1335,7 @@ const I18N = {zh: {
   'q2.games': n => `Emerald+ · ${n} games`,
   'q2.flip': "source table is written from the opponent's side; signs flipped",
   'q3.pair': 'Each champion overall, not head-to-head',
-  'q3.one': (b, r, a) => `Too few ${b} games in ${r}; ${a} vs 50% only`,
+  'q3.one': (b, r, a) => `Too few ${b} games in ${r}; ${a} vs the role average only`,
   'q3.by': 'grouped by game length',
   'q3.low': n => `"few" = under ${n} games`,
   'q4.q': 'Solo kills',
@@ -1360,7 +1369,7 @@ const I18N = {zh: {
   'raw.roleWr': 'Role WR',
   'raw.pr': 'Pick rate',
   'raw.both': "lolalytics filters games by each player's own rank, so the two pages hold different games; the verdict above averages both.",
-  'raw.one': n => `Only ${n}'s page has this pair; the verdict above uses that side only.`,
+  'raw.one': n => `Only ${n}'s page has this pair. One-sided figures run high (Gold+ players win about 50.9% on average); the verdict above has that taken out.`,
   'time.min': t => `${t} min`,
   'time.t': 'Numbers by game length',
   'time.h': 'by game end time',
@@ -1439,7 +1448,7 @@ const I18N = {zh: {
   'c1.ans': (wc, w) => wc === 'flat' ? `About role average<span class="soft">: <b>${w}%</b> win rate</span>` : `${wc === 'up' ? 'Above role average' : 'Below role average'}<span class="soft">: </span><b class="${wc}">${w}%</b><span class="soft"> win rate</span>`,
   'c1.cap': (avg, lo, hi, d) => `Role average ${avg}% · 95% interval ${lo}–${hi} · ${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} points`,
   'c1.tier': (rank, tot) => `lolalytics tier · #${rank}${tot ? ' of ' + tot : ''}`,
-  'c2.cap': (a, r) => `${a}'s overall ${r} win rate, grouped by game length`,
+  'c2.cap': (a, r) => `${a}'s overall ${r} win rate, grouped by game length, against the average of every champion in the role`,
   'c3.few': 'No opponents with enough games.',
   'c3.q': 'Best and worst matchups',
   'c3.ans': (b, w) => b || w ? `${b ? `Best vs ${b}` : ''}${b && w ? '<span class="soft">, </span>' : ''}${w ? `${b ? 'worst' : 'Worst'} vs ${w}` : ''}` : 'No clear standouts',
@@ -1470,7 +1479,7 @@ const I18N = {zh: {
   'ago.h': n => `${n} h ago`,
   'ago.d': n => `${n} days ago`,
   'updated': t => `updated ${t}`,
-  'warn.stale': 'Data not updated for over 13 hours',
+  'warn.stale': 'Data not updated for over 24 hours',
   'warn.patch': n => `${n} champion-roles still on old-patch data`,
   'warn.errors': n => `${n} request${n === 1 ? '' : 's'} failed in this refresh; gaps use the previous data (see footer)`,
   'warn.sep': '; ',
@@ -1488,8 +1497,8 @@ const I18N = {zh: {
   'q6.slotTip': 'Percentages are the pick share within the slot',
   'c1.tierL': 'Tier',
   'metaShort': (p, up) => `Patch ${p} · ${up}`,
-  'd.crossShort': 'one-sided',
-  'd.crossTip': 'Cross-lane: only this champion\'s lolalytics data, no opposite side to average with',
+  'd.crossShort': 'cross lane',
+  'd.crossTip': 'Cross-lane: you do not share a lane; this is a whole-game win rate',
   'd.frMoved': w => `Now picking for ${w}`, 'd.oneSide': 'one-sided',
   'g.nav': 'Games', 'g.title': 'Recent games', 'g.blindLink': 'Blind review', 'g.back': 'All games', 'g.thisGame': 'This game',
   'g.needLocal': 'Game review needs the helper app running on your computer; it is not available on the public site.', 'g.readme': 'How to run it: the Live draft section of the README',
@@ -1629,12 +1638,35 @@ const pickRate = (r, id) => roleRow(r, id)?.[3] || 0;
 const mainRole = id => Object.keys(ROLE).reduce((b, r) => pickRate(r, id) > pickRate(b, id) ? r : b, 'jungle');
 
 /* ---------- data and maths (same as index.html) ---------- */
+/* Lift: lolalytics picks a page's games by the rank of the player on that champion, and those players win about 50.9% of
+   their games, not 50%. Averaging a pair's two pages cancels it; a figure from one page, a duo, or a comparison with
+   "average" has to be measured against the role's own games-weighted mean instead of 50%. */
+const LIFT = new WeakMap();
+function liftOf(rf) {                       // {wr, t: [per game-length bucket]} of a role file, as fractions
+  if (!isObj(rf)) return {wr: .5, t: TIME.map(() => .5)};
+  let v = LIFT.get(rf);
+  if (!v) {
+    const sum = TIME.map(() => [0, 0]), all = [0, 0], mean = ([n, w]) => n > 0 && w > 0 && w < n ? w / n : .5;
+    for (const c of Object.values(rf)) {
+      if (c?.n > 0 && c.wr > 0) { all[0] += c.n; all[1] += c.n * c.wr / 100; }
+      if (Array.isArray(c?.time)) sum.forEach((b, i) => { const t = c.time[i]; if (t?.[0] > 0) { b[0] += t[0]; b[1] += t[1]; } });
+    }
+    LIFT.set(rf, v = {wr: mean(all), t: sum.map(mean)});
+  }
+  return v;
+}
+function roleLift(r, ix = IX) {             // the same mean from the index, for roles whose file is not loaded
+  let n = 0, w = 0;
+  for (const x of ix?.roles?.[r] || []) if (x[2] > 0) { n += x[2]; w += x[2] * x[1] / 100; }
+  return n > 0 && w > 0 && w < n ? w / n : .5;
+}
+const unlift = (p, base) => p > 0 && p < 1 ? wOf(rOf(p) - rOf(base)) : p;
 function mu(rf, a, b) {
   const ra = rf[a]?.emap.get(b), rb = rf[b]?.emap.get(a);
   if (!ra && !rb) return null;
-  const parts = [];
-  if (ra) parts.push({wr: ra[0], n: ra[1]});
-  if (rb) parts.push({wr: 100 - rb[0], n: rb[1]});
+  const parts = [], fix = wr => ra && rb ? wr : 100 * unlift(wr / 100, liftOf(rf).wr);
+  if (ra) parts.push({wr: fix(ra[0]), n: ra[1]});
+  if (rb) parts.push({wr: 100 - fix(rb[0]), n: rb[1]});
   const wr = parts.reduce((s, x) => s + x.wr, 0) / parts.length, n = parts.reduce((s, x) => s + x.n, 0) / parts.length;
   const [lo, hi] = wilson(wr / 100, n);
   return {wr, n, ra, rb, lo, hi, cls: lo > 0.5 ? 'up' : hi < 0.5 ? 'down' : 'flat'};
@@ -1770,7 +1802,7 @@ function bigAxis(lo, hi) {
 function series(rf, id) {
   return rf[id] ? rf[id].time.map(t => t && t[0] ? {p: t[1] / t[0], n: t[0], ci: wilson(t[1] / t[0], t[0])} : null) : null;
 }
-// per bucket: v = 'a' (first champion stronger / above 50%), 'b' (second stronger / below 50%), 'flat' (intervals overlap), null (no games)
+// per bucket: v = 'a' (first champion stronger / above the role's average), 'b' (second stronger / below it), 'flat' (intervals overlap), null (no games)
 function buckets(ids, rf) {
   const sa = series(rf, ids[0]), sb = ids[1] ? series(rf, ids[1]) : null;
   return TIME.map((t, i) => {
@@ -1781,7 +1813,8 @@ function buckets(ids, rf) {
       return {t, i, x, y, v: x.ci[0] > y.ci[1] ? 'a' : y.ci[0] > x.ci[1] ? 'b' : 'flat', d: (x.p - y.p) * 100, low: x.n < MIN_N || y.n < MIN_N};
     }
     if (!x) return {t, i, v: null};
-    return {t, i, x, v: x.ci[0] > 0.5 ? 'a' : x.ci[1] < 0.5 ? 'b' : 'flat', d: (x.p - 0.5) * 100, low: x.n < MIN_N};
+    const avg = liftOf(rf).t[i];
+    return {t, i, x, avg, v: x.ci[0] > avg ? 'a' : x.ci[1] < avg ? 'b' : 'flat', d: (x.p - avg) * 100, low: x.n < MIN_N};
   });
 }
 // runs of consecutive buckets that one side wins, in game order, as short minute ranges
@@ -1852,8 +1885,8 @@ function tagChips(t) {
   const c = [];
   const cc = Array.isArray(t.cc) ? t.cc : [];
   const ccName = k => own(I18N.zh, 'cc.' + k) ? Tt('cc.' + k) : String(k);
-  cc.filter(k => !CC_SOFT.has(k)).forEach(k => c.push(`<span class="chip hard">${esc(ccName(k))}</span>`));
-  cc.filter(k => CC_SOFT.has(k)).forEach(k => c.push(`<span class="chip soft">${esc(ccName(k))}</span>`));
+  cc.filter(k => HARD.has(k)).forEach(k => c.push(`<span class="chip hard">${esc(ccName(k))}</span>`));
+  cc.filter(k => !HARD.has(k)).forEach(k => c.push(`<span class="chip soft">${esc(ccName(k))}</span>`));
   if (tgChip(t)) c.push(tgChip(t));
   if (t.mv) c.push(`<span class="chip">${T('tag.mv')}</span>`);
   (Array.isArray(t.dmg) ? t.dmg : []).forEach(k => c.push(`<span class="chip">${esc(own(I18N.zh, 'dmg.' + k) ? Tt('dmg.' + k) : String(k))}</span>`));
@@ -1867,9 +1900,9 @@ function ccSummary(rows) {
   const hard = [], soft = [];
   for (const r of rows) {
     const cc = r.t && Array.isArray(r.t.cc) ? r.t.cc : [];
-    const h = cc.filter(k => !CC_SOFT.has(k));
+    const h = cc.filter(k => HARD.has(k));
     if (h.length) hard.push(`<b>${esc(r.key)}</b> ${h.map(k => esc(name(k))).join(' ')}`);
-    if (cc.some(k => CC_SOFT.has(k))) soft.push(esc(r.key));
+    if (cc.some(k => !HARD.has(k))) soft.push(esc(r.key));
   }
   return `<div class="ccs">${hard.length ? `<span class="chip hard">${T('ab.hard')}</span><span>${hard.join(' · ')}</span>` : `<span>${T('ab.noHard')}</span>`}${soft.length ? `<span>${T('ab.soft')} ${soft.join(' ')}</span>` : ''}</div>`;
 }
@@ -1917,16 +1950,17 @@ function drawChart() {
   const cw = px / 7, X = i => padL + cw * (i + .5), Y = v => padT + (hi - v) / (hi - lo) * py;
   const lc = pair ? ['la', 'lb2'] : ['l1'], cc = pair ? ['ca', 'cb'] : ['c1'];
   let g = '';
-  // tint only where the intervals don't overlap (or, for one champion, where the interval clears 50%)
+  // tint only where the intervals don't overlap (or, for one champion, where the interval clears the role's average)
   // where they overlap (the data can't tell) the segment is grey and hatched, so it does not rest on colour alone
   g += '<defs><pattern id="chhatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hs" width="2" height="6"/></pattern></defs>';
   bs.forEach((bk, i) => { if (bk.v) g += `<rect class="${bk.v === 'a' ? 'ta' : bk.v === 'b' ? 'tb' : 'tf'}" x="${padL + cw * i + 1}" y="${padT}" width="${cw - 2}" height="${py}"${bk.v === 'flat' ? ' fill="url(#chhatch)"' : ''}/>`; });
   for (let v = lo; v <= hi; v += step) {
     const y = Y(v);
-    g += `<line class="${v === 50 ? 'g50' : 'gl'}" x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}"/>`;
-    g += `<text class="${v === 50 ? 't50' : ''}" x="${padL - 10}" y="${y + 5}" text-anchor="end" font-size="${Math.max(13, fs - 1)}">${v}%</text>`;
+    g += `<line class="${pair && v === 50 ? 'g50' : 'gl'}" x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}"/>`;
+    g += `<text class="${pair && v === 50 ? 't50' : ''}" x="${padL - 10}" y="${y + 5}" text-anchor="end" font-size="${Math.max(13, fs - 1)}">${v}%</text>`;
   }
   for (let i = 1; i < 7; i++) g += `<line class="gl" x1="${padL + cw * i}" x2="${padL + cw * i}" y1="${padT}" y2="${padT + py}"/>`;
+  if (!pair) bs.forEach((bk, i) => { if (bk.avg) g += `<line class="g50" x1="${padL + cw * i}" x2="${padL + cw * (i + 1)}" y1="${Y(bk.avg * 100)}" y2="${Y(bk.avg * 100)}"/>`; });
   const off = pair ? Math.min(12, cw * .08) : 0;
   S.forEach((s, k) => {
     const dx = k ? off : -off;
@@ -2608,14 +2642,39 @@ function settleAllies(d, share = roleShares) {
   d.a = a;
   return d;
 }
-// champion c playing role R against enemy e playing eRole: same lane = the two-page average, other lanes = c's page only
+// champion c playing role R against enemy e playing eRole: both pages averaged, in the same lane or not. One page only
+// (the other role's file still loading, or the pair under 100 games there): that page without the lift, marked one-sided
 function vsFor(c, R, e, eRole) {
   if (!c || !e) return null;
   if (eRole === R) { const m = RF[R] && mu(RF[R], c, e); return m && m.n >= MIN_SHOW ? {...m, src: 'lane', one: !(m.ra && m.rb)} : null; }
-  const row = CX[R]?.[c]?.[eRole]?.find(x => x[0] === e);
-  if (!row || row[2] < MIN_SHOW) return null;
-  const [lo, hi] = wilson(row[1] / 100, row[2]);
-  return {wr: row[1], n: row[2], lo, hi, cls: lo > 0.5 ? 'up' : hi < 0.5 ? 'down' : 'flat', src: 'cross'};
+  const p = pairStats(c, R, e, eRole), m = botShow(p.s1, p.s2, true);
+  return m && m.n >= MIN_SHOW ? {...m, src: 'cross'} : null;
+}
+// what each page has for the pair, {s1: c's page, s2: e's page (e's wins)}; a lone side has the lift taken out
+function pairStats(c, R, e, eRole, D = {RF, CX}, lift = roleLift) {
+  const same = eRole === R;
+  return fairPair(rowStat(same ? D.RF[R]?.[c]?.emap?.get(e) : findRow(D.CX[R]?.[c]?.[eRole], e)),
+    rowStat(same ? D.RF[R]?.[e]?.emap?.get(c) : findRow(D.CX[eRole]?.[e]?.[R], c)), lift(R), lift(eRole));
+}
+function fairPair(s1, s2, base1, base2) {
+  const fix = (s, base) => s && {wins: unlift(s.wins / s.games, base) * s.games, games: s.games};
+  return s1 && s2 ? {s1, s2} : {s1: fix(s1, base1), s2: fix(s2, base2)};
+}
+/* How champion id in role R should do into the known enemies [{id, r}]: its own rating above the role's average plus,
+   for each enemy, how far the pair is from what the two champions' own win rates expect (dgDelta: DraftGap's method,
+   1,000 prior games), so a 60% over 120 games does not top the list. Enemies' own strength is left out: it is the same
+   for every row. Allies are not counted. -> {v: win rate %, got: enemies with enough games} or null */
+function estFor(id, R, enemies, D = {RF, CX}, ix = IX) {
+  const rating = (r, c) => { const x = ix.roles[r]?.find(y => y[0] === c); return x && x[1] > 0 && x[1] < 100 ? rOf(x[1] / 100) : null; };
+  const lift = r => roleLift(r, ix), mine = rating(R, id);
+  if (mine == null) return null;
+  let total = mine - rOf(lift(R)), got = 0;
+  for (const e of enemies) {
+    const p = pairStats(id, R, e.id, e.r, D, lift), d = dgDelta(p.s1, flipStat(p.s2), mine - (rating(e.r, e.id) ?? rOf(lift(e.r))));
+    total += d.rating;
+    if (d.games >= MIN_SHOW) got++;
+  }
+  return {v: 100 * wOf(total), got};
 }
 
 /* ---------- bot lane 2v2 ----------
@@ -2627,12 +2686,15 @@ function vsFor(c, R, e, eRole) {
    as 0), plus PRIOR games at the win rate the two champions' ratings expect, as a rating minus that expected rating. A
    duo delta: both pages' stats averaged the same way, the expected rating is the sum of the two ratings. One
    difference: DraftGap shrinks each champion's patch win rate toward its 30-day win rate; there is one data set here,
-   so a champion's rating is its own role win rate. The 95% range around the total is not DraftGap's: it adds the
+   so a champion's rating is its own role win rate. Another: both ratings of a duo carry lolalytics' lift (see LIFT) but
+   their games together carry it once, so one lift is taken off the duo's expected rating (inp.lift); in the total the
+   two duos' lifts cancel, but each duo's own line would read about 0.8 points too low. The 95% range around the total is not DraftGap's: it adds the
    binomial variance of every term (delta method on the rating scale) and only decides the colour. */
 const DG_PRIOR = 1000;          // DraftGap's default risk level "medium" (risk-level.ts priorGamesByRiskLevel)
 const DG_K = 400 / Math.LN10;
 const rOf = p => -400 * Math.log10(1 / p - 1);
 const wOf = r => 1 / (1 + Math.pow(10, -r / 400));
+const flipStat = s => s && s.games > 0 ? {wins: s.games - s.wins, games: s.games} : null;   // their wins -> my wins
 const dgStat = s => s && s.games > 0 ? s : {wins: 0, games: 0};
 // one matchup or duo term: s1, s2 = {wins, games} from each champion's own page (null when absent); exp = expected rating
 function dgDelta(s1, s2, exp, prior = DG_PRIOR) {
@@ -2641,7 +2703,7 @@ function dgDelta(s1, s2, exp, prior = DG_PRIOR) {
   const p = (wins + prior * wOf(exp)) / (games + prior);
   return {rating: rOf(p) - exp, p, n: games + prior, games};
 }
-// inp: {champs: [{side: 1 | -1, wr, n}], matchups: [{wa, wb, s1, s2}], duos: [{side, wa, wb, s1, s2}]}; wr in 0..1 or
+// inp: {lift (mean win rate of the data, default 0.5), champs: [{side: 1 | -1, wr, n}], matchups: [{wa, wb, s1, s2}], duos: [{side, wa, wb, s1, s2}]}; wr in 0..1 or
 // null (= 0.5, as DraftGap does for a champion without games). matchups are always from my side: s1 = my champion's
 // stats against theirs, s2 = their champion's stats against mine (its losses are my wins).
 function dgCombine(inp, prior = DG_PRIOR) {
@@ -2650,13 +2712,12 @@ function dgCombine(inp, prior = DG_PRIOR) {
   const term = (n, p) => n > 0 ? DG_K * DG_K / (n * p * (1 - p)) : 0;
   for (const c of inp.champs) { const p = w(c.wr); total += c.side * rOf(p); v += term(c.n, p); }
   const mus = inp.matchups.map(m => {
-    const s2 = m.s2 && m.s2.games > 0 ? {wins: m.s2.games - m.s2.wins, games: m.s2.games} : null;
-    const d = dgDelta(m.s1, s2, rOf(w(m.wa)) - rOf(w(m.wb)), prior);
+    const d = dgDelta(m.s1, flipStat(m.s2), rOf(w(m.wa)) - rOf(w(m.wb)), prior);
     total += d.rating; v += term(d.n, d.p);
     return d;
   });
   const duos = inp.duos.map(m => {
-    const d = dgDelta(m.s1, m.s2, rOf(w(m.wa)) + rOf(w(m.wb)), prior);
+    const d = dgDelta(m.s1, m.s2, rOf(w(m.wa)) + rOf(w(m.wb)) - rOf(w(inp.lift)), prior);
     total += m.side * d.rating; v += term(d.n, d.p);
     return d;
   });
@@ -2675,17 +2736,16 @@ function botInputs(ids, D = {RF, CX, DUO}) {
   const {aA, aS, eA, eS} = ids, RA = D.RF.adc || {}, RS = D.RF.support || {};
   const champ = (R, id) => R[id] ? {wr: R[id].wr / 100, n: R[id].n} : {wr: null, n: 0};
   const cA = champ(RA, aA), cS = champ(RS, aS), dA = champ(RA, eA), dS = champ(RS, eS);
-  const same = (R, a, b) => ({s1: rowStat(R[a]?.emap?.get(b)), s2: rowStat(R[b]?.emap?.get(a))});
-  const cross = (r1, a, r2, b) => ({s1: rowStat(findRow(D.CX[r1]?.[a]?.[r2], b)), s2: rowStat(findRow(D.CX[r2]?.[b]?.[r1], a))});
+  const base = {adc: liftOf(RA).wr, support: liftOf(RS).wr}, stats = (a, ra, b, rb) => pairStats(a, ra, b, rb, D, r => base[r]);
   const pairs = [
-    {k: 'aa', a: aA, b: eA, ra: 'adc', rb: 'adc', lane: true, wa: cA.wr, wb: dA.wr, ...same(RA, aA, eA)},
-    {k: 'as', a: aA, b: eS, ra: 'adc', rb: 'support', lane: false, wa: cA.wr, wb: dS.wr, ...cross('adc', aA, 'support', eS)},
-    {k: 'sa', a: aS, b: eA, ra: 'support', rb: 'adc', lane: false, wa: cS.wr, wb: dA.wr, ...cross('support', aS, 'adc', eA)},
-    {k: 'ss', a: aS, b: eS, ra: 'support', rb: 'support', lane: true, wa: cS.wr, wb: dS.wr, ...same(RS, aS, eS)}];
+    {k: 'aa', a: aA, b: eA, ra: 'adc', rb: 'adc', lane: true, wa: cA.wr, wb: dA.wr, ...stats(aA, 'adc', eA, 'adc')},
+    {k: 'as', a: aA, b: eS, ra: 'adc', rb: 'support', lane: false, wa: cA.wr, wb: dS.wr, ...stats(aA, 'adc', eS, 'support')},
+    {k: 'sa', a: aS, b: eA, ra: 'support', rb: 'adc', lane: false, wa: cS.wr, wb: dA.wr, ...stats(aS, 'support', eA, 'adc')},
+    {k: 'ss', a: aS, b: eS, ra: 'support', rb: 'support', lane: true, wa: cS.wr, wb: dS.wr, ...stats(aS, 'support', eS, 'support')}];
   const duo = (side, adc, sup, wa, wb) => ({side, adc, sup, wa, wb,
     s1: rowStat(findRow(D.DUO?.adc?.[adc], sup)), s2: rowStat(findRow(D.DUO?.support?.[sup], adc))});
   const duos = [duo(1, aA, aS, cA.wr, cS.wr), duo(-1, eA, eS, dA.wr, dS.wr)];
-  return {champs: [{side: 1, ...cA}, {side: 1, ...cS}, {side: -1, ...dA}, {side: -1, ...dS}], matchups: pairs, duos,
+  return {lift: wOf((rOf(base.adc) + rOf(base.support)) / 2), champs: [{side: 1, ...cA}, {side: 1, ...cS}, {side: -1, ...dA}, {side: -1, ...dS}], matchups: pairs, duos,
     noDuo: !D.DUO, noCross: pairs.filter(p => !p.lane).every(p => !p.s1 && !p.s2), noChamp: [cA, cS, dA, dS].some(c => c.wr == null)};
 }
 // what a row shows: the sides that exist, averaged (as the rest of the page does), with its Wilson range
@@ -2721,7 +2781,7 @@ function botHTML(er) {
   const duoLine = d => {
     const s = botShow(d.s1, d.s2, false);
     if (!s) return '';
-    const expR = rOf(d.wa == null ? 0.5 : d.wa) + rOf(d.wb == null ? 0.5 : d.wb), exp = wOf(expR), diff = (wOf(rOf(s.wr / 100) - expR) - 0.5) * 100;
+    const expR = rOf(d.wa == null ? 0.5 : d.wa) + rOf(d.wb == null ? 0.5 : d.wb) - rOf(inp.lift), exp = wOf(expR), diff = (wOf(rOf(s.wr / 100) - expR) - 0.5) * 100;
     const good = d.side > 0 ? 'up' : 'down', bad = d.side > 0 ? 'down' : 'up';
     const cls = s.lo > exp ? good : s.hi < exp ? bad : 'flat';
     return `<p class="bduo"><b>${T(d.side > 0 ? 'bot.duoMine' : 'bot.duoTheirs')}</b> <span>${esc(nm(d.adc))} + ${esc(nm(d.sup))}</span>
@@ -2818,7 +2878,7 @@ function roleIcons(k, x) {
 function slotHTML(k, er, sel) {
   const [s, r] = k.split('.'), x = slotAt(k, er), mine = s === 'a' && r === DR.role;
   const vs = s === 'e' && x && DR.me ? vsFor(DR.me, DR.role, x.id, r) : null;
-  const wr = s === 'e' && x && DR.me ? (vs ? `<span class="swr ${vs.cls}" title="${esc(Tt('ci', pct(vs.lo), pct(vs.hi)) + ' · ' + Tt('d.games', num(vs.n)) + (vs.src === 'cross' || vs.one ? ' · ' + Tt('d.oneSide') : ''))}">${T('d.slotWr', nm(DR.me), H(nkS('wr|' + x.id, vs.wr.toFixed(1))))}</span>` : `<span class="swr">${T(r !== DR.role && !CX[DR.role]?.[DR.me] ? (crossState(DR.role) === 'ok' ? 'd.noCrossShort' : crossState(DR.role) === 'fail' ? (LD.stopped(U.cross(DR.role)) ? 'opt.stoppedShort' : 'opt.failShort') : 'opt.loading') : 'd.few')}</span>`) : '';
+  const wr = s === 'e' && x && DR.me ? (vs ? `<span class="swr ${vs.cls}" title="${esc(Tt('ci', pct(vs.lo), pct(vs.hi)) + ' · ' + Tt('d.games', num(vs.n)) + (vs.one ? ' · ' + Tt('d.oneSide') : ''))}">${T('d.slotWr', nm(DR.me), H(nkS('wr|' + x.id, vs.wr.toFixed(1))))}</span>` : `<span class="swr">${T(r !== DR.role && !CX[DR.role]?.[DR.me] ? (crossState(DR.role) === 'ok' ? 'd.noCrossShort' : crossState(DR.role) === 'fail' ? (LD.stopped(U.cross(DR.role)) ? 'opt.stoppedShort' : 'opt.failShort') : 'opt.loading') : 'd.few')}</span>`) : '';
   const label = x ? `${nm(x.id)}${LANG === 'zh' ? ' ' + zh(x.id) : ''} · ${RN(r)}${x.hover ? ' · ' + Tt('d.hover') : ''}${x.prev ? ' · ' + Tt('d.prev') : ''}` : Tt('d.emptySlot', Tt(s === 'a' ? 'd.ally' : 'd.enemy'), RN(r));
   const icons = roleIcons(k, x);
   return `<div class="slot ${s}${k === sel ? ' sel' : ''}${x ? ' full' : ''}${x?.hover ? ' hover' : ''}${mine ? ' mine' : ''}${icons ? ' hasr' : ''}"${x ? ` data-cid="${esc(x.id)}"` : ''}>
@@ -2857,9 +2917,8 @@ function pickRows() {
     const rr = roleRow(R, id);
     let v = null, cov = '';
     if (third === 'avg') {
-      const got = enemies.map(e => vsFor(id, R, e.id, e.r)).filter(Boolean);
-      if (got.length) v = got.reduce((s, m) => s + m.wr, 0) / got.length;
-      cov = `${got.length}/${enemies.length}`;
+      const est = estFor(id, R, enemies);
+      if (est) { v = est.v; cov = `${est.got}/${enemies.length}`; }
     } else if (third === 'me') { const m = vsFor(DR.me, DR.role, id, R); v = m ? 100 - m.wr : null; }
     return {id, wr: rr ? rr[1] : null, n: rr ? rr[2] : 0, v, cov, off: used.has(id)};
   });
@@ -2970,7 +3029,9 @@ function renderDraft() {
   // review override, like ?open=: ?tab=pick&sel=e.adc&q=… opens the 选英雄 tab once (used for screenshots)
   if (!LV.devTab) { LV.devTab = true; if (QS.get('tab') === 'pick') { DR.tab = 'pick'; DR.sel = QS.get('sel') || ''; DR.q = QS.get('q') || ''; } }
   const sr = slotRole();
-  wantRole(DR.role); LD.start(U.role(sr)); LD.start(U.cross(DR.role)); LD.start(U.cross(sr)); LD.start(U.items);
+  wantRole(DR.role); LD.start(U.role(sr)); LD.start(U.items);
+  // a cross-lane pair is averaged over both champions' pages, so each enemy's role file is needed too
+  new Set([DR.role, sr, ...Object.keys(enemyRoles())]).forEach(r => LD.start(U.cross(r)));
   const rs = fileState(U.role(DR.role));
   if (rs !== 'ok') {
     app.className = 'app home';
@@ -3591,7 +3652,7 @@ function setTheme(t, save) {
 function wbSize() { document.documentElement.style.setProperty('--wb', ($('#warnbar').offsetHeight || 0) + 'px'); }
 function relTime(iso) {
   const h = (Date.now() - new Date(iso)) / 3.6e6;
-  return {text: h < 1 ? Tt('ago.m', Math.max(1, Math.round(h * 60))) : h < 48 ? Tt('ago.h', Math.round(h)) : Tt('ago.d', Math.round(h / 24)), stale: h > 13};
+  return {text: h < 1 ? Tt('ago.m', Math.max(1, Math.round(h * 60))) : h < 48 ? Tt('ago.h', Math.round(h)) : Tt('ago.d', Math.round(h / 24)), stale: h > 24};
 }
 // header, warnings, footer and every static label, in the current language (called at start and on a language switch)
 // one header row needs the natural widths of everything but the search boxes, plus room for the boxes; the widths
@@ -3837,6 +3898,28 @@ async function selfTest() {
       ok('bot 2v2: inputs: a champion missing from its role file is noted and counts as 50%', I.noChamp && I.champs[3].wr == null && isFinite(dgCombine(I).wr));
       const sh = botShow({wins: 530, games: 1000}, {wins: 470, games: 1000}, true);
       ok('bot 2v2: a pair row averages both pages from my side', near(sh.wr, 53) && sh.n === 1000 && !sh.one && botShow(null, null, true) === null);
+      // the lift: figures from one page, a duo, and "average" are measured against the data's own mean
+      const tm = (g, w) => TIME.map(() => [g, w]);
+      const LF = {A: {wr: 52, n: 1000, time: tm(100, 53), emap: new Map([['B', [51, 5000]]])}, B: {wr: 50, n: 1000, time: tm(300, 153), emap: new Map()}};
+      ok('lift: games-weighted mean of a role file, per game-length bucket too; 50% when there is nothing to average',
+        near(liftOf(LF).wr, .51) && liftOf(LF).t.every(x => near(x, 206 / 400)) && liftOf({}).wr === .5 && liftOf(null).wr === .5 && near(roleLift('x', {roles: {x: [['A', 52, 1000], ['B', 50, 3000]]}}), .505));
+      ok('lift: a pair on one page only is shown without it', near(mu(LF, 'A', 'B').wr, 50) && near(mu(LF, 'B', 'A').wr, 50));
+      const PD = {RF: {}, CX: {adc: {J: {support: [['N', 53.6, 30000]]}}, support: {N: {adc: [['J', 48.2, 30000]]}}}}, PL = () => .509;
+      const both = pairStats('J', 'adc', 'N', 'support', PD, PL), one = pairStats('J', 'adc', 'N', 'support', {RF: {}, CX: {adc: PD.CX.adc}}, PL);
+      const back = pairStats('J', 'adc', 'N', 'support', {RF: {}, CX: {support: PD.CX.support}}, PL);
+      ok('cross-lane: both pages averaged; one page alone lands close to that, not a point above', near(botShow(both.s1, both.s2, true).wr, 52.7) && !botShow(both.s1, both.s2, true).one
+        && near(botShow(one.s1, one.s2, true).wr, 52.7, .02) && botShow(one.s1, one.s2, true).one && near(botShow(back.s1, back.s2, true).wr, 52.7, .02));
+      x = {lift: .509, champs: [C(.509), C(.509), C(.509, -1), C(.509, -1)], matchups: [], duos: [{side: 1, wa: .509, wb: .509, s1: {wins: 50900, games: 1e5}, s2: {wins: 50900, games: 1e5}}]};
+      ok('bot 2v2: an average duo of average champions adds nothing, even when only one side has duo data', near(dgCombine(x).wr, .5) && near(dgCombine(x).duos[0].rating, 0));
+      const ix1 = {roles: {mid: [['Solid', 52, 1e5], ['Fluke', 50, 1e5], ['Weak', 48, 1e5]], top: [['T', 50, 1e5]]}};
+      const ED = {RF: {}, CX: {mid: {Solid: {top: [['T', 53, 20000]]}, Fluke: {top: [['T', 62, 120]]}}, top: {T: {mid: [['Solid', 47, 20000], ['Fluke', 38, 120]]}}}};
+      const est = id => estFor(id, 'mid', [{id: 'T', r: 'top'}], ED, ix1);
+      ok('pick table: 62% over 120 games does not beat a solid 53%; a pair without games leaves the champion\'s own strength', est('Solid').v > est('Fluke').v && est('Fluke').v > 50
+        && est('Fluke').v < 51.5 && est('Solid').got === 1 && near(est('Weak').v, 48) && est('Weak').got === 0 && estFor('Nope', 'mid', [], ED, ix1) === null);
+      const bk = buckets(['B'], {...LF, B: {...LF.B, time: tm(3e7, 15300000)}, A: {...LF.A, time: tm(3e7, 15360000)}});
+      ok('game length: one champion is judged against the role average, not 50%', bk.every(b => b.v === 'b' && near(b.avg, .511) && near(b.d, -.1)));
+      ok('crowd control: one list decides what is hard; disarm, slows and unknown words are not', !HARD.has('disarm') && !HARD.has('slow') && HARD.has('knockup')
+        && ccSummary([{key: 'Q', t: {cc: ['disarm']}}, {key: 'W', t: {cc: ['odd word']}}]).includes(T('ab.noHard')));
       ok('bot 2v2: labels: locked, hovering, predicted', botHow({id: 'A'}) === '' && botHow({id: 'A', hover: true}) === 'hover' && botHow({id: 'A', guess: true}) === 'pred'
         && botHow({id: 'A', hover: true, guess: 'free'}) === 'hover pred');
       ok('bot 2v2: placement: first for adc and support, after my matchups for the other roles',

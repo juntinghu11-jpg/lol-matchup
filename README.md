@@ -12,7 +12,7 @@ The app is not code-signed, so SmartScreen will warn: click "More info", then "R
 
 A static page for League of Legends matchups in all five roles: head-to-head win rate with a 95% confidence interval, gold, XP and CS difference at 15:00, lane and solo-kill advantage tags, win rate by game length, jungle full-clear times and ability cooldowns.
 
-Data refreshes every 12 hours through GitHub Actions and is served by GitHub Pages.
+Data refreshes about every 12 hours through GitHub Actions (GitHub often starts a scheduled run several hours late) and is served by GitHub Pages.
 
 ## Sources
 
@@ -20,19 +20,22 @@ Data refreshes every 12 hours through GitHub Actions and is served by GitHub Pag
 |---|---|---|
 | Matchup win rates and games, win rate by game length | [lolalytics](https://lolalytics.com) champion pages, Gold+ all regions | 12 h |
 | Builds: starting items, 3-item core, boots, item slots 1-5 | same lolalytics pages (no extra requests) | 12 h |
+| Bot lane duo win rates (an ADC and a support together) | the "Synergy" data of the same lolalytics pages, one request per ADC and per support | 12 h |
 | Lane advantage, solo-kill advantage, play style, tip | [OP.GG MCP](https://github.com/opgginc/opgg-mcp), each champion's most common opponents | 24 h |
 | Gold, XP and CS difference at 15:00, wins/loses-lane verdict | [MetaBot.GG](https://metabot.gg/en/league/methodology) counters pages: each champion's main role only, Emerald+, NA/EUW/KR ranked, current patch | 12 h |
 | Full-clear times | [JungleClear](https://jungleclear.lol) | 7 days |
 | Champions, spells, items, icons | Riot Data Dragon | on new game version |
 | Ability targeting (unit-targeted or skillshot, dash or teleport), for the ability tags | [CommunityDragon](https://www.communitydragon.org/) game files, current patch | on new game version |
 
-Ability tags (crowd control, damage types, shield, heal, stealth, move speed) come from the tooltip text in Riot Data Dragon. Whether an ability is aimed at a unit or is a skillshot, and whether it is a dash or teleport, comes from CommunityDragon.
+Ability tags (crowd control, damage types, shield, heal, stealth, move speed) come from the tooltip text in Riot Data Dragon. Whether an ability is aimed at a unit or is a skillshot, and whether it is a dash or teleport, comes from CommunityDragon. A few abilities whose crowd control Riot's tooltip does not mark, or marks although it only affects minions, are corrected by the short `CC_FIX` table in `fetch/fetch.py`, checked against the League wiki.
 
-Requests are low frequency with an honest User-Agent. A source that answers 403, 429 or a challenge page is stopped for that run and the last good data is kept.
+Requests are low frequency with an honest User-Agent. A source that answers 403, 429 or a challenge page is stopped for that run and the last good data is kept; the "updated" time on the page is the age of the matchup data, not of the last run.
 
 MetaBot.GG allows reuse of its data on the condition that it carries a link, without `nofollow`, to the MetaBot page it came from. In the opponents table each lane number is itself that link; in the matchup panel the link sits under the numbers. MetaBot prints each counters row from the opponent's side; when the opponent's own page has the pair, its numbers are shown as they stand, otherwise the sign is flipped and the page says so.
 
-lolalytics filters games by each player's own rank, so champion A's page and champion B's page do not cover the same games. The page averages both perspectives (as DraftGap does) and lists both raw numbers.
+lolalytics filters games by each player's own rank, so champion A's page and champion B's page do not cover the same games. The page averages both perspectives (as DraftGap does), for lane opponents and across lanes, and lists both raw numbers for lane opponents. Players inside the rank filter win about 50.9% of their games, so a figure from one page runs high: when only one page has a pair, that lift is taken out, a duo is compared with what its two champions predict with the lift counted once, and a champion's game-length chart is compared with its role's average rather than 50%.
+
+The pick table ranks a champion by its own win rate plus how far each of its matchups is from what the two champions' win rates predict, with DraftGap's 1,000 prior games per matchup, so a small sample cannot top the list.
 
 ## Layout
 

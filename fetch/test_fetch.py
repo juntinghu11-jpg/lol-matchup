@@ -691,10 +691,113 @@ def group_duo():
     cf.unlink()
 
 
+def group_cc_fixes():
+    """The short table of crowd control that Riot's tooltips leave out or put on minions only."""
+    c = f.fix_cc("RekSai", "W", {"mv": True})
+    assert c == {"cc": ["knockup"], "mv": True}, c
+    assert f.fix_cc("Mordekaiser", "E", None) == {"cc": ["pull"]}
+    assert f.fix_cc("Poppy", "W", {"cc": ["ground", "slow"]}) == {"cc": ["knockup", "ground", "slow"]}
+    assert f.fix_cc("Aatrox", "R", {"cc": ["fear"], "sp": True}) == {"sp": True}
+    assert f.fix_cc("Quinn", "Q", {"cc": ["disarm"]}) is None
+    assert f.fix_cc("Gnar", "W", {"cc": ["stun"]}) == {"cc": ["stun"]}     # already tagged: not doubled
+    t = {"cc": ["stun"]}
+    assert f.fix_cc("Garen", "Q", t) is t                                  # everything else is left alone
+    for (cid, slot), (add, drop) in f.CC_FIX.items():
+        assert slot in "QWER" and (add or drop) and not set(add) & set(drop), (cid, slot)
+    # through champs_json, on the merged tags
+    champs = {"RekSai": {"name": "Rek'Sai", "zh": "", "zhName": "", "tags": [], "passive": "x", "passiveT": {},
+                         "spells": [{"name": q, "t": {}} for q in "QWER"]}}
+    out = f.champs_json(champs, {"RekSai": {"W": {"tg": "auto"}}})
+    assert out["RekSai"]["spells"][1]["t"] == {"cc": ["knockup"], "tg": "auto"}, out
+
+
+def group_data_time():
+    """index.json "updated" is the age of the data, not of the run."""
+    iso = "2026-12-20T10:00:00+00:00"
+    old = f.iso_time(iso)
+    assert old == 1797760800 and f.iso_time("junk") is None and f.iso_time(None) is None
+    recs = lambda fresh, stale: {**{f"mid|A{n}": {"t": old + 5000} for n in range(fresh)}, **{f"top|B{n}": {} for n in range(stale)}}
+    assert f.data_time(recs(100, 0), iso, old + 9000) == old + 5000
+    assert f.data_time(recs(98, 2), iso, old + 9000) == old + 5000         # a few failures do not age the whole site
+    assert f.data_time(recs(80, 20), iso, old + 9000) == old               # a fifth left over does
+    assert f.data_time(recs(0, 10), iso, old + 9000) == old
+    assert f.data_time(recs(0, 10), None, old + 9000) == old + 9000        # nothing known about the age: the run's time
+    assert f.data_time({"mid|A": {"t": True}, "mid|B": {"t": "x"}}, iso, old + 9000) == old
+
+
+def run_main(scenario, n=30):
+    """f.main() with every source stubbed; returns (exit code, requests per source in order, index.json)."""
+    ids = [f"Champ{k:02d}" for k in range(n)]
+    champs = {c: {"key": str(k + 1), "name": c, "zh": "", "zhName": "", "tags": [], "passive": "p", "passiveT": {},
+                  "spells": [{"name": q, "t": {}} for q in "QWER"]} for k, c in enumerate(ids)}
+    row = lambda c: {"patch": "16.24", "wr": 50.0, "avgWr": 50.0, "n": 1000, "pr": 1.0, "tier": "A", "rank": 1, "rankTotal": 2,
+                     "time": [[10, 5]] * 7, "enemy": [[ids[1] if c == ids[0] else ids[0], 50.0, 500]], "cross": {}, "build": None}
+    calls = []
+    folder = Path(tempfile.mkdtemp(dir=TMP))
+    old_iso = "2026-12-01T00:00:00+00:00"
+    names = ("CACHE", "OUT", "ddragon", "ddragon_icons", "communitydragon", "lola_page", "lola_record", "lola_team",
+             "opgg_matchup", "jungleclear", "metabot", "LOLA_PAUSE", "OPGG_PAUSE", "JC_PAUSE", "MB_PAUSE")
+    keep, argv = {k: getattr(f, k) for k in names}, sys.argv
+    f.CACHE, f.OUT = folder / "cache", folder / "data"
+    f.LOLA_PAUSE = f.OPGG_PAUSE = f.JC_PAUSE = f.MB_PAUSE = 0
+    f.ddragon = lambda e: {"version": "16.24.1", "champs": champs, "items": {}}
+    f.ddragon_icons = lambda dd, e: None
+    f.communitydragon = lambda e, c, o: {}
+    f.lola_record = lambda d, k: ("adc", row(d), {"bottom": 100.0})
+
+    def lola_page(cid, lane=None):
+        calls.append("lola")
+        if scenario == "blocked" or (scenario == "block10" and calls.count("lola") > 10):
+            raise f.SourceBlocked("HTTP 429")
+        return cid
+
+    def team(cid, lane, patch):
+        calls.append("duo")
+        return {"response": {"valid": True}, "team_h": ["id", "wr", "n"], "team": {"support": [[1, 50.0, 500]]}}
+
+    def opgg(*a):
+        calls.append("opgg")
+        if scenario == "opgg down":
+            raise TimeoutError("timed out")
+        if scenario == "opgg refuses":
+            raise ValueError("no such champion")
+        return [None] * 4
+
+    def metabot(cid, known):
+        raise f.SourceBlocked("skip")
+    f.lola_page, f.lola_team, f.opgg_matchup, f.jungleclear, f.metabot = lola_page, team, opgg, lambda c: [], metabot
+    sys.argv = ["fetch.py", "--limit", str(n)]
+    try:
+        f.save_cache("lolalytics", {f"adc|{c}": row(c) for c in ids})
+        f.write_json(f.OUT / "index.json", {"updated": old_iso})
+        code = f.main()
+        return code, calls, f.load_json(f.OUT / "index.json", {}), old_iso
+    finally:
+        sys.argv = argv
+        for k, v in keep.items():
+            setattr(f, k, v)
+
+
+def group_main_when_sources_fail():
+    """A refused or dead source stops for the run, and old data keeps its old date."""
+    code, calls, ix, old = run_main("fine")
+    assert code == 0 and calls.count("lola") == 30 and calls.count("duo") == 30 and f.iso_time(ix["updated"]) > f.iso_time(old)
+    code, calls, ix, old = run_main("blocked")
+    assert code == 0 and calls.count("lola") == 1 and "duo" not in calls and ix["updated"] == old, (calls[:5], ix["updated"])
+    code, calls, ix, old = run_main("block10")
+    assert calls.count("lola") == 11 and "duo" not in calls and ix["updated"] == old, (calls.count("duo"), ix["updated"])
+    code, calls, ix, old = run_main("opgg down")
+    assert code == 0 and calls.count("opgg") == f.OPGG_MAX_NET_FAILS, calls.count("opgg")
+    assert any("opgg stopped" in e for e in ix["errors"]) and f.iso_time(ix["updated"]) > f.iso_time(old)
+    code, calls, ix, old = run_main("opgg refuses", n=60)     # the server answers, but never with data
+    assert code == 0 and calls.count("opgg") == f.OPGG_MAX_FAILS, calls.count("opgg")
+
+
 GROUPS = [group_tags_on_real_tooltips, group_removal_and_self_context, group_knock_direction, group_passive_wording,
           group_ambiguous_removal_log, group_move_tag_from_wording, group_cd_targeting_mapping,
           group_cd_parse_strictness, group_cd_cache_validation, group_cd_run_behaviour, group_dd_floors,
-          group_cross_lane_records, group_cross_row_readability, group_lane_shares, group_duo]
+          group_cross_lane_records, group_cross_row_readability, group_lane_shares, group_duo,
+          group_cc_fixes, group_data_time, group_main_when_sources_fail]
 
 
 def snapshot():

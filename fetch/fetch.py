@@ -54,6 +54,9 @@ LOLA_PAUSE = 4
 LOLA_MAX_FAILS = 5          # consecutive non-blocked lolalytics failures before giving up this run
 JC_PAUSE = 4
 OPGG_PAUSE = 0.5
+OPGG_MAX_NET_FAILS = 5     # timeouts / connection errors in a row: OP.GG is down, stop asking this run
+OPGG_MAX_FAILS = 40        # failures of any kind in a row (a champion it does not know fails 6 times per role)
+JC_MAX_FAILS = 5
 DD_PAUSE = 0.2
 LANE_SHARE_MIN = 8.0       # % of a champion's games; extra lanes below this are skipped
 LANE_GAMES_MIN = 3000      # estimated games in that lane
@@ -67,6 +70,7 @@ CROSS_MIN_GAMES = 100      # cross-lane matchup rows under this many games are d
 MIN_PER_ROLE = 20          # full run: each role needs at least this many champions
 DD_SCHEMA = 14             # bump when the stored Data Dragon fields change
 ITEM_TOP = 5               # options kept per item slot
+STALE_SHARE = 0.1          # "updated" is the time that all but this share of the matchup records reach
 MIN_KEEP = 0.7             # full run: total champion-roles may not drop below 70% of last output
 MB_PAUSE = 2               # MetaBot asks for "a reasonable request rate"; its MCP allows ~60/min
 MB_MAX_FAILS = 5
@@ -460,6 +464,34 @@ def merge_tags(*parts):
             t.update(p)
     t = {k: t[k] for k in T_ORDER if t.get(k)}
     return t or None
+
+
+# Crowd control that Riot's tooltip does not mark (a second form, a weapon, plain words without the
+# <status> markup) or marks although champions are not affected. (champion, slot) -> (add, drop).
+# Each entry was checked against the ability's page on the League wiki on 2026-12-21 (patch 16.24).
+# Not here on purpose: walls that only nudge a champion aside (Anivia W, Jarvan IV R, Yorick W, Irelia R).
+CC_FIX = {
+    ("RekSai", "W"): (("knockup",), ()),        # Unburrow
+    ("Mordekaiser", "E"): (("pull",), ()),
+    ("Aphelios", "Q"): (("root",), ()),         # with Gravitum
+    ("Gnar", "W"): (("stun",), ()),             # Mega Gnar
+    ("TahmKench", "R"): (("suppress",), ()),    # Devour on an enemy
+    ("Bard", "R"): (("stun",), ()),             # stasis on enemy champions
+    ("Taliyah", "R"): (("knockback",), ()),
+    ("Poppy", "W"): (("knockup",), ()),         # on enemies that dash into the field
+    ("Aatrox", "R"): ((), ("fear",)),           # minions and monsters only
+    ("Quinn", "Q"): ((), ("disarm",)),          # non-champions only
+}
+
+
+def fix_cc(cid, slot, t):
+    """The merged tags of one ability with CC_FIX applied; None when nothing is left."""
+    if (cid, slot) not in CC_FIX:
+        return t
+    add, drop = CC_FIX[(cid, slot)]
+    old = [k for k in (t or {}).get("cc", []) if k not in drop]
+    cc = [k for k in add if k not in old] + old
+    return merge_tags({k: v for k, v in (t or {}).items() if k != "cc"}, {"cc": cc} if cc else {})
 
 
 # Floors for the tags read from tooltips. Today (16.24.1): 692 of 692 spells have a tooltip, 173 of
@@ -1302,7 +1334,7 @@ def champs_json(champs, mk):
         spells = []
         for sp, slot in zip(c["spells"], "QWER"):
             s = {k: v for k, v in sp.items() if k != "t"}
-            t = merge_tags(sp.get("t"), extra.get(slot))  # absent in a Data Dragon cache older than DD_SCHEMA
+            t = fix_cc(cid, slot, merge_tags(sp.get("t"), extra.get(slot)))  # absent in a Data Dragon cache older than DD_SCHEMA
             if t:
                 s["t"] = t
             spells.append(s)
@@ -1312,6 +1344,23 @@ def champs_json(champs, mk):
         if pt:
             out[cid]["passiveT"] = pt
     return out
+
+
+def iso_time(text):
+    """ISO time -> epoch seconds, or None."""
+    try:
+        return datetime.fromisoformat(text).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def data_time(lola, prev_iso, run_time):
+    """When the matchup data was fetched: the time that all but STALE_SHARE of the records reach. A run whose
+    source refused it publishes old records, and must not call them new. A record without a time (cached
+    before times were kept) counts as old as the last published data."""
+    old = iso_time(prev_iso)
+    ts = sorted(r["t"] if type(r.get("t")) in (int, float) else run_time if old is None else old for r in lola.values())
+    return ts[int(len(ts) * STALE_SHARE)] if ts else run_time
 
 
 def check_output(role_files, limit):
@@ -1359,6 +1408,7 @@ def main():
     fresh = {}
     complete = {}  # cid -> roles, only for champions whose main page and every extra lane succeeded
     fails = 0
+    lola_stopped = False  # refused, or too many failures: no further request to lolalytics this run, on any host
     for i, cid in enumerate(ids, 1):
         try:
             d = lola_page(cid)
@@ -1369,6 +1419,7 @@ def main():
         except SourceBlocked as e:
             errors.append(f"lolalytics stopped: {e}")
             log("STOP", e)
+            lola_stopped = True
             break
         except Exception as e:
             errors.append(f"lolalytics {cid}: {type(e).__name__}: {e}")
@@ -1377,6 +1428,7 @@ def main():
             if fails >= LOLA_MAX_FAILS:  # the page format probably changed: stop instead of hitting every champion
                 errors.append(f"lolalytics stopped after {fails} failures in a row")
                 log("STOP", fails, "failures in a row")
+                lola_stopped = True
                 break
             time.sleep(LOLA_PAUSE)
             continue
@@ -1392,6 +1444,7 @@ def main():
         if rec.get("buildErr"):
             errors.append(f"lolalytics {cid} items: {rec.pop('buildErr')}")
         _keep_cross(rec, lola.get(f"{role}|{cid}"), errors, cid)
+        rec["t"] = int(now())
         fresh[f"{role}|{cid}"] = rec
         got, ok = {role}, not bad_share  # an unreadable lane share means the lane list is not known to be complete
         total = rec["n"] / max(main_share, 0.1) * 100
@@ -1408,6 +1461,7 @@ def main():
                 if rec2.get("buildErr"):
                     errors.append(f"lolalytics {cid} {r2} items: {rec2.pop('buildErr')}")
                 _keep_cross(rec2, lola.get(f"{r2}|{cid}"), errors, f"{cid} {r2}")
+                rec2["t"] = int(now())
                 fresh[f"{r2}|{cid}"] = rec2
                 got.add(r2)
             except SourceBlocked as e:
@@ -1423,6 +1477,7 @@ def main():
             complete[cid] = got
         log(f"lolalytics {i}/{len(ids)} {cid}: {role}" + (f" + {', '.join(FROM_LOLA[x] for x in extra)}" if extra else ""))
         if stop:
+            lola_stopped = True
             break
     # A role a champion is no longer played in is dropped only when that champion's lane list
     # was fetched completely this run; anything that failed keeps its last good record.
@@ -1433,12 +1488,13 @@ def main():
     save_cache("laneshare", shares)
 
     # bot-lane duo win rates: one build-team request per ADC and per support whose build page was
-    # fetched this run (the patch is the one that page reported); a failure keeps the cached rows
+    # fetched this run (the patch is the one that page reported); a failure keeps the cached rows.
+    # Same site, so nothing is asked once lolalytics has refused a request in this run
     duo = load_cache("loladuo", {})  # "role|cid" -> {"t", "patch", "rows": [[teammate id, wr, games], ...]}
     if not isinstance(duo, dict):
         duo = {}
     fails = 0
-    for key in sorted(fresh):
+    for key in [] if lola_stopped else sorted(fresh):
         role, cid = key.split("|")
         if role not in DUO_LANE or duo_fresh(duo.get(key), fresh[key]["patch"], now()):
             continue
@@ -1475,15 +1531,24 @@ def main():
             if now() - opgg.get(k, {}).get("t", 0) > OPGG_TTL:
                 todo.append((role, me, vs))
     log("OP.GG calls needed:", len(todo))
+    fails = net_fails = 0
     for n, (role, me, vs) in enumerate(todo, 1):
         try:
             opgg[f"{role}|{me}|{vs}"] = {"t": now(), "v": opgg_matchup(role, me, vs, names)}
+            fails = net_fails = 0
         except SourceBlocked as e:
             errors.append(f"opgg stopped: {e}")
             log("STOP", e)
             break
         except Exception as e:
             errors.append(f"opgg {role} {me} vs {vs}: {type(e).__name__}: {e}")
+            # each call may wait 60 s: without a limit a dead server would hold the job until it is killed
+            fails += 1
+            net_fails = net_fails + 1 if isinstance(e, OSError) else 0  # URLError and timeouts are OSErrors
+            if fails >= OPGG_MAX_FAILS or net_fails >= OPGG_MAX_NET_FAILS:
+                errors.append(f"opgg stopped after {fails} failures in a row")
+                log("STOP opgg", fails, "failures in a row")
+                break
         if n % 100 == 0:
             log(f"opgg {n}/{len(todo)}")
             save_cache("opgg", opgg)
@@ -1492,6 +1557,7 @@ def main():
 
     # JungleClear for every champion with a jungle record
     jc = load_cache("jungleclear", {})  # cid -> {"t": ts, "v": [...]}
+    fails = 0
     for key in lola:
         role, cid = key.split("|")
         if role != "jungle" or cid not in ids or now() - jc.get(cid, {}).get("t", 0) < JC_TTL:
@@ -1503,6 +1569,7 @@ def main():
                 errors.append(f"jungleclear {cid}: page gone (404), kept {len(old)} cached clears")
                 rows = old
             jc[cid] = {"t": now(), "v": rows}
+            fails = 0
             log("jungleclear", cid, len(rows))
         except SourceBlocked as e:
             errors.append(f"jungleclear stopped: {e}")
@@ -1510,6 +1577,11 @@ def main():
             break
         except Exception as e:
             errors.append(f"jungleclear {cid}: {type(e).__name__}: {e}")
+            fails += 1
+            if fails >= JC_MAX_FAILS:
+                errors.append(f"jungleclear stopped after {fails} failures in a row")
+                log("STOP jungleclear", fails, "failures in a row")
+                break
         time.sleep(JC_PAUSE)
     save_cache("jungleclear", jc)
 
@@ -1592,8 +1664,11 @@ def main():
             lane_files[v["role"]][cid] = {"p": v["patch"], "r": v["rows"]}
     for r in ROLES:
         write_json(OUT / f"lane-{r}.json", lane_files[r])
+    prev = load_json(OUT / "index.json", {})
+    updated = data_time(lola, prev.get("updated") if isinstance(prev, dict) else None, now())
     write_json(OUT / "index.json", {  # written last: the page reads it first
-        "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "updated": datetime.fromtimestamp(updated, timezone.utc).isoformat(timespec="seconds"),  # age of the matchup data
+        "ran": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "patch": patch, "otherPatch": sum(n for p, n in patches.items() if p != patch),
         "ddragon": dd["version"], "tier": TIER, "region": "all",
         "opggTop": OPGG_TOP, "laneTier": MB_TIER,
