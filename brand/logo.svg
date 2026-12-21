@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Laneview</title>
+  <defs>
+    <clipPath id="lv-sq"><rect x="6" y="6" width="52" height="52" rx="9"/></clipPath>
+  </defs>
+  <g clip-path="url(#lv-sq)">
+    <polygon points="6,13 51,58 6,58" fill="#1757c2"/>
+    <polygon points="13,6 58,6 58,51" fill="#b93d0a"/>
+  </g>
+</svg>

@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>对位查询</title>
-<meta name="description" content="英雄联盟五个位置的对位查询：对位胜率和 95% 置信区间、对线和单杀优势、按游戏时长的胜率、打野全清时间、技能冷却。">
+<title>Laneview</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='6 6 52 52'%3E%3Cstyle%3E.a%7Bfill:%231757c2%7D.b%7Bfill:%23b93d0a%7D@media (prefers-color-scheme:dark)%7B.a%7Bfill:%234db2ff%7D.b%7Bfill:%23ff8b3d%7D%7D%3C/style%3E%3CclipPath id='q'%3E%3Crect x='6' y='6' width='52' height='52' rx='9'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23q)'%3E%3Cpolygon class='a' points='6,13 51,58 6,58'/%3E%3Cpolygon class='b' points='13,6 58,6 58,51'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="description" content="Laneview：英雄联盟五个位置的对位数据：对位胜率和 95% 置信区间、对线和单杀优势、按游戏时长的胜率、打野全清时间、技能冷却。">
 <script>
 /* theme and language before first paint: ?theme= / ?lang= (not remembered) > saved choice > system setting */
 (() => {
@@ -13,8 +14,6 @@
   if (l !== 'zh' && l !== 'en') l = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
   document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
   document.documentElement.dataset.lang = l;
-  // the tab title before the script below sets it from the English table (same text as I18N.en.logo)
-  if (l === 'en') document.title = 'Matchups';
   let t = new URLSearchParams(location.search).get('theme');
   if (t !== 'light' && t !== 'dark') { try { t = localStorage.getItem('theme'); } catch {} }
   if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -26,15 +25,15 @@
    Colour carries one meaning only: --me = good for me (A), --opp = good for the opponent (B), --flat = the data can't tell.
    Everything else is neutral. All colours go through the variables below so both themes share one structure. */
 :root{
- --bg:#f6f5f1;--paper:#ffffff;--line:#e2dfd7;--line2:#cfcbc1;
+ --bg:#eef0f3;--paper:#ffffff;--line:#dde1e6;--line2:#c9ced6;
  --ink:#16181d;--ink2:#3a3e46;--mute:#5b5f67;
  --me:#1757c2;--opp:#b93d0a;--flat:#6b6f77;
- --me-t:#d6e3f8;--opp-t:#f6dccf;--flat-t:#e6e4de;
+ --me-t:#d6e3f8;--opp-t:#f6dccf;--flat-t:#e3e6ea;
  --tint-a:#1757c214;--tint-b:#b93d0a14;
  --hover:#16181d0a;--sel:#16181d12;--warn:#8a5a00;
- --chip-hard-bg:#2b2e35;--chip-hard-fg:#ffffff;--chip-soft:#2b2e35;--chip-bg:#ecebe6;
- --on-ink:#ffffff;--shadow:0 10px 30px #16181d24,0 1px 3px #16181d1f;
- --hd:60px;--lw:440px;--rw:560px;--gap:32px;
+ --chip-hard-bg:#2b2e35;--chip-hard-fg:#ffffff;--chip-soft:#2b2e35;--cc:#6a3dc4;--cc-fg:#ffffff;--cc-t:#6a3dc414;--chip-bg:#e6e9ed;
+ --on-ink:#ffffff;--shadow:0 2px 8px #16181d1f;
+ --hd:56px;--lw:400px;--rw:560px;--gap:32px;
  --fs:15px;--cap:13px;--ans:24px;--ql:14px;--ico:64px;
  color-scheme:light;
 }
@@ -45,8 +44,8 @@
  --me-t:#4db2ff38;--opp-t:#ff8b3d38;--flat-t:#2b2d32;
  --tint-a:#4db2ff1a;--tint-b:#ff8b3d1a;
  --hover:#ffffff08;--sel:#ffffff10;--warn:#e9c46a;
- --chip-hard-bg:#e4e5e8;--chip-hard-fg:#111214;--chip-soft:#c3c6cc;--chip-bg:#232529;
- --on-ink:#111214;--shadow:0 12px 36px #0009,0 1px 3px #0006;
+ --chip-hard-bg:#e4e5e8;--chip-hard-fg:#111214;--chip-soft:#c3c6cc;--cc:#b39dff;--cc-fg:#141218;--cc-t:#b39dff1f;--chip-bg:#22252a;
+ --on-ink:#111214;--shadow:0 2px 8px #00000080;
  color-scheme:dark;
 }
 @media(min-width:1900px){:root{--fs:16px;--cap:14px;--ans:30px;--ql:15px;--ico:68px}}
@@ -69,12 +68,12 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke
 /* English chosen: the Chinese defaults in the static markup are never painted; chrome() adds .i18n once it has replaced them */
 html[data-lang=en]:not(.i18n) :is([data-t],#foot,#box-me,#box-vs){visibility:hidden}
 header.bar{position:sticky;top:0;z-index:20;height:var(--hd);display:flex;align-items:center;gap:12px 24px;padding:0 24px;background:var(--bg);border-bottom:1px solid var(--line)}
-.logo{font-weight:800;font-size:1.06rem;letter-spacing:.02em;text-decoration:none;display:flex;align-items:center;gap:8px;white-space:nowrap}
-.logo i{display:inline-block;width:10px;height:18px;background:linear-gradient(var(--me) 0 55%,var(--opp) 55%)}
+.logo{font-weight:700;font-size:1.06rem;text-decoration:none;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo .mark{width:21px;height:21px;flex:none}.logo .ma{fill:var(--me)}.logo .mb{fill:var(--opp)}
 .roles{display:flex;gap:2px}
-.roles button{height:36px;padding:0 14px;border:0;border-radius:18px;background:none;color:var(--mute);font-weight:600;white-space:nowrap;transition:color .1s}
+.roles button{height:36px;padding:0 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mute);font-weight:600;white-space:nowrap;transition:color .1s}
 .roles button:hover{color:var(--ink)}
-.roles button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.roles button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .boxes{display:flex;gap:8px;align-items:center;flex:0 1 640px;min-width:0}
 .logo,.roles,.roles button{flex-shrink:0}
 /* two header rows when one does not fit (set by barFit from the measured widths, so longer labels in either language wrap
@@ -84,24 +83,26 @@ html.hdwrap header.bar{flex-wrap:wrap;align-content:center;row-gap:6px}
 html.hdwrap .roles{order:9;flex-basis:100%}
 html.hdwrap .boxes{flex:1 1 0}
 html.hdwrap .bar > *:not(.boxes):not(.roles){flex-shrink:0}
-.box{flex:1;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 6px;background:var(--paper);border:1px solid var(--line2);border-radius:20px;text-align:left;white-space:nowrap;overflow:hidden}
+.box{flex:1;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 6px;background:var(--paper);border:1px solid var(--line2);border-radius:4px;text-align:left;white-space:nowrap;overflow:hidden}
 .box:hover{border-color:var(--mute)}
 .box[aria-expanded=true]{border-color:var(--ink)}
-.box b{display:grid;place-items:center;height:28px;padding:0 9px;border-radius:14px;font-size:var(--cap);font-weight:700;background:var(--me-t);color:var(--me)}
+.box b{display:grid;place-items:center;height:28px;padding:0 9px;border-radius:4px;font-size:var(--cap);font-weight:700;background:var(--me-t);color:var(--me)}
 .box.vs b{background:var(--opp-t);color:var(--opp)}
-.box img{width:26px;height:26px;border-radius:50%;flex:none}
+.box img{width:26px;height:26px;border-radius:4px;flex:none}
 .box span{flex:1;overflow:hidden;text-overflow:ellipsis}
 .box span small{color:var(--mute);margin-left:6px;font-size:var(--cap)}
 .box em{font-style:normal;color:var(--mute)}
-.swap{width:40px;height:40px;display:grid;place-items:center;flex:none;background:none;border:1px solid var(--line2);border-radius:50%;color:var(--ink2)}
+.swap{width:40px;height:40px;display:grid;place-items:center;flex:none;background:none;border:1px solid var(--line2);border-radius:4px;color:var(--ink2)}
 .swap:hover{border-color:var(--mute);color:var(--ink)}
 .swap:disabled{opacity:.35;cursor:default}
 .meta{margin-left:auto;font-size:var(--cap);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta .warn{color:var(--warn)}
 .wdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-left:6px;vertical-align:1px}
-.theme{display:flex;border:1px solid var(--line2);border-radius:16px;padding:2px;flex:none}
-.theme button{height:28px;padding:0 10px;border:0;border-radius:14px;background:none;font-size:var(--cap);color:var(--mute)}
-.theme button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.tgl{display:flex;flex:none;border:1px solid var(--line2);border-radius:4px}
+.theme{display:flex;flex:none}
+.theme + .theme{border-left:1px solid var(--line2)}
+.theme button{height:28px;padding:0 10px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;font-size:var(--cap);color:var(--mute)}
+.theme button[aria-pressed=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
 #msg{margin:0;padding:8px 24px;font-size:var(--cap);color:var(--ink);background:var(--flat-t);border-bottom:1px solid var(--line)}
 #msg:empty{display:none}
 #warnbar{margin:0;padding:6px 24px;font-size:var(--cap);color:var(--warn);border-bottom:1px solid var(--line)}
@@ -116,33 +117,32 @@ main{grid-area:main;padding:0 var(--gap) 32px}
 #app[aria-busy=true]{opacity:.5;transition:opacity .15s}
 .empty{padding:56px var(--gap);color:var(--mute);font-size:1.1rem}
 .err{color:var(--opp)}
-.retry{margin-top:12px;height:40px;padding:0 18px;background:var(--paper);border:1px solid var(--line2);border-radius:20px}
+.retry{margin-top:12px;height:40px;padding:0 18px;background:var(--paper);border:1px solid var(--line2);border-radius:4px}
 
 /* ---------- who strip ---------- */
-.duel{display:flex;align-items:center;gap:16px 18px;flex-wrap:wrap;padding:16px 0 14px;border-bottom:1.5px solid var(--ink)}
+.duel{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;padding:10px 0 8px;border-bottom:1px solid var(--line2)}
 .duel .who{display:flex;align-items:center;gap:14px}
-.duel img{width:56px;height:56px;border-radius:8px;flex:none}
-img.a{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--me)}
-img.b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--opp)}
-.duel h1,.duel .h1{margin:0;font-size:calc(var(--ans) * .92);font-weight:800;letter-spacing:-.01em;line-height:1.15;display:flex;align-items:center;gap:6px}
+.duel img{width:48px;height:48px;border-radius:4px;flex:none}
+img.a{outline:2px solid var(--me);outline-offset:1px}
+img.b{outline:2px solid var(--opp);outline-offset:1px}
+.duel h1,.duel .h1{margin:0;font-size:1.35rem;font-weight:700;line-height:1.15;display:flex;align-items:center;gap:6px}
 .duel h1 small,.duel .h1 small{font-size:max(var(--cap),.55em);font-weight:500;color:var(--mute);margin-left:4px;letter-spacing:0}
 .duel .vs{color:var(--mute);font-weight:600;padding:0 2px}
 .duel .sub{font-size:var(--cap);color:var(--mute);margin-top:2px}
 .duel .role{margin-left:auto;text-align:right;font-size:var(--cap);color:var(--mute)}
 .duel .role b{display:block;font-size:1.1rem;color:var(--ink)}
-.star{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:0;background:none;border-radius:50%;color:var(--line2);flex:none}
+.star{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:0;background:none;border-radius:4px;color:var(--line2);flex:none}
 .star svg{width:18px;height:18px;fill:currentColor;stroke:none}
 .star:hover{color:var(--mute)}
 .star[aria-pressed=true]{color:var(--ink)}
 
 /* ---------- question rows ---------- */
-.q{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:10px var(--gap);align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.q{display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1.4fr);gap:6px var(--gap);align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .q:last-of-type{border-bottom:0}
-.q.slim{grid-template-columns:1fr;padding:10px 0}
-.ql{font-size:var(--ql);font-weight:600;color:var(--mute);margin:0 0 3px;letter-spacing:.04em;display:flex;gap:10px;align-items:baseline}
-.ql span{color:var(--line2);font-weight:800}
-.ans{margin:0;font-size:var(--ans);font-weight:700;line-height:1.22;letter-spacing:-.012em;text-wrap:balance}
-.ans b{font-weight:850}
+.q.slim{grid-template-columns:1fr;padding:6px 0}
+.ql{font-size:var(--ql);font-weight:400;color:var(--mute);margin:0 0 2px;display:flex;gap:10px;align-items:baseline}
+.ans{margin:0;font-size:1.2rem;font-weight:600;line-height:1.3;text-wrap:balance}
+.ans b{font-weight:700}
 .ans .soft{font-weight:500;color:var(--ink2)}
 .slim .ans{font-size:1rem;font-weight:500;color:var(--mute)}
 .cap{margin:6px 0 0;font-size:var(--cap);color:var(--mute);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -197,7 +197,7 @@ img.b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--opp)}
 
 /* Q4 OP.GG */
 .pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.pill{display:inline-flex;gap:6px;align-items:baseline;padding:3px 10px;border-radius:14px;background:var(--paper);border:1px solid var(--line);font-weight:600}
+.pill{display:inline-flex;gap:6px;align-items:baseline;padding:3px 10px;border-radius:4px;background:var(--paper);border:1px solid var(--line);font-weight:600}
 .pill em{font-style:normal;font-weight:400;color:var(--mute)}
 .tip{margin:0;font-size:.95rem;line-height:1.5;color:var(--ink2);max-width:110ch}
 
@@ -205,7 +205,7 @@ img.b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--opp)}
 .dp .dpt{position:relative;height:64px;border-bottom:1px solid var(--line2);margin:0 18px}
 .dp .dpt i{position:absolute;bottom:-5px;height:5px;border-left:1px solid var(--line2)}
 .dp .dpt .dpi{position:absolute;top:0;width:32px;height:32px;margin-left:-16px}
-.dp .dpt .dpi img{display:block;width:32px;height:32px;border-radius:50%}
+.dp .dpt .dpi img{display:block;width:32px;height:32px;border-radius:4px}
 .dp .dpt .old{position:absolute;left:38px;top:7px;white-space:nowrap;font-size:var(--cap);line-height:1.2;padding:0 4px;border-radius:3px;border:1px solid var(--line2);color:var(--mute);background:var(--paper)}
 .dp .ticks{margin:4px 18px 0}
 .dps{margin:6px 0 0;color:var(--mute);line-height:1.6}
@@ -218,7 +218,7 @@ img.b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--opp)}
 .grp h3{margin:0 0 6px;font-size:var(--cap);font-weight:600;color:var(--mute)}
 .icons{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .icons .arr{color:var(--line2);font-weight:700}
-.it{display:block;flex:none;border-radius:6px;background:var(--flat-t)}
+.it{display:block;flex:none;border-radius:4px;background:var(--flat-t)}
 .big .it{width:52px;height:52px}
 .sm .it{width:38px;height:38px}
 .later{margin-top:10px}
@@ -236,7 +236,7 @@ img.b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--opp)}
 .lh h2{margin:0;font-size:1.05rem;font-weight:800;display:flex;align-items:center;gap:8px}
 .lh h2 img{width:26px;height:26px;border-radius:4px}
 .sorts{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
-.sorts button{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line2);background:none;font-size:var(--cap);color:var(--mute);display:inline-flex;align-items:center;gap:4px}
+.sorts button{height:30px;padding:0 12px;border-radius:4px;border:1px solid var(--line2);background:none;font-size:var(--cap);color:var(--mute);display:inline-flex;align-items:center;gap:4px}
 .sorts button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
 .sorts button svg{width:13px;height:13px}
 .cols,.orow{display:grid;grid-template-columns:minmax(0,1fr) 52px 76px 46px 50px;gap:0 10px;align-items:center;padding:0 16px 0 20px}
@@ -264,7 +264,7 @@ img.b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--opp)}
 .showall{display:none}
 
 /* ---------- right column: abilities + details ---------- */
-.ref{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.ref{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:16px 18px;margin-bottom:16px}
 .ref h2{margin:0 0 8px;font-size:1rem;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .ref h2 span{font-size:var(--cap);font-weight:400;color:var(--mute);text-align:right}
 .ab + .ab{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
@@ -273,23 +273,26 @@ img.b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--opp)}
 .sp{display:grid;grid-template-columns:22px 36px minmax(0,1fr);gap:0 10px;align-items:start;padding:6px 0;border-top:1px solid var(--line)}
 .abh + .sp{border-top:0}
 .sp .k{font-weight:800;color:var(--mute);line-height:36px;text-align:center}
-.sp img{width:36px;height:36px;border-radius:5px;background:var(--flat-t)}
+.sp img{width:36px;height:36px;border-radius:4px;background:var(--flat-t)}
 .sp .t1{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;line-height:1.3}
 .sp .t1 b{font-weight:700}
 .sp .t1 span{color:var(--mute);font-size:var(--cap)}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .chip{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:4px;font-size:var(--cap);line-height:1;background:var(--chip-bg);color:var(--ink2);white-space:nowrap}
-.chip.hard{background:var(--chip-hard-bg);color:var(--chip-hard-fg);font-weight:700}
-.chip.soft{background:none;box-shadow:inset 0 0 0 1px var(--chip-soft);color:var(--ink);font-weight:600}
+.chip.hard{background:var(--cc);color:var(--cc-fg);font-weight:700}
+.chip.soft{background:var(--cc-t);box-shadow:inset 0 0 0 1px var(--cc);color:var(--cc);font-weight:600}
+.ccs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:2px 0 6px;font-size:var(--cap);color:var(--ink2)}
+.ccs b{color:var(--cc);font-weight:800}
+.who .ccs{margin:4px 0 0}
 .chip.tg{background:none;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink2)}
 .srcs{margin:10px 0 0;font-size:var(--cap);color:var(--mute);line-height:1.45}
-details.more{background:var(--paper);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
-details.more > summary{cursor:pointer;padding:12px 16px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+details.more{background:var(--paper);border:1px solid var(--line);border-radius:4px;margin-bottom:8px}
+details.more > summary{cursor:pointer;padding:8px 12px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
 details.more > summary::-webkit-details-marker{display:none}
 details.more > summary span{font-weight:400;color:var(--mute);font-size:var(--cap);margin-left:auto}
 details.more > summary svg{transition:transform .12s}
 details.more[open] > summary svg{transform:rotate(90deg)}
-details.more .in{padding:0 16px 14px}
+details.more .in{padding:0 12px 10px}
 .scroll{overflow-x:auto;position:relative}
 table.t{width:100%;border-collapse:collapse;font-size:var(--cap)}
 .t th,.t td{padding:6px 8px;border-top:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
@@ -307,29 +310,29 @@ table.t{width:100%;border-collapse:collapse;font-size:var(--cap)}
 .old{color:var(--warn);margin-left:4px}
 
 /* ---------- champion picker (OP.GG style) ---------- */
-.pk{position:absolute;z-index:40;width:min(900px,calc(100vw - 24px));background:var(--paper);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:min(720px,calc(100vh - var(--hd) - 24px))}
+.pk{position:absolute;z-index:40;width:min(900px,calc(100vw - 24px));background:var(--paper);border:1px solid var(--line2);border-radius:4px;box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:min(720px,calc(100vh - var(--hd) - 24px))}
 .pk.inline{position:static;width:auto;max-height:none;box-shadow:none;border:0;background:none;border-radius:0}
 .pk-top{display:flex;gap:8px;align-items:center;padding:12px 12px 8px}
-.pk-in{flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;background:var(--bg);border:1.5px solid var(--line2);border-radius:22px}
+.pk-in{flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;background:var(--bg);border:1.5px solid var(--line2);border-radius:4px}
 .pk-in:focus-within{border-color:var(--ink)}
 .pk-in input{flex:1;height:100%;border:0;outline:0;background:none;padding:0;font-size:1.05rem}
 .pk-in input::placeholder{color:var(--mute)}
 .pk-in svg{color:var(--mute)}
-.pk-btn{height:40px;padding:0 14px;border:1px solid var(--line2);border-radius:20px;background:none;color:var(--ink2);white-space:nowrap}
+.pk-btn{height:40px;padding:0 14px;border:1px solid var(--line2);border-radius:4px;background:none;color:var(--ink2);white-space:nowrap}
 .pk-btn:hover{border-color:var(--mute);color:var(--ink)}
 .pk-roles{display:flex;gap:4px;padding:0 12px 8px;flex-wrap:wrap}
-.pk-roles button{height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line2);background:none;color:var(--mute);font-weight:600}
-.pk-roles button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.pk-roles button{height:32px;padding:0 14px;border-radius:4px;border:1px solid var(--line2);background:none;color:var(--mute);font-weight:600}
+.pk-roles button[aria-pressed=true]{background:var(--sel);border-color:var(--ink);color:var(--ink)}
 .pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--ico) + 24px),1fr));gap:4px;padding:4px 12px 12px;overflow:auto;align-content:start;overscroll-behavior:contain}
 .pk.inline .pk-grid{overflow:visible;padding-inline:0}
 .pk.inline .pk-top,.pk.inline .pk-roles{padding-inline:0}
-.pk-sec{grid-column:1/-1;margin:8px 2px 2px;font-size:var(--cap);font-weight:700;color:var(--mute);letter-spacing:.04em}
+.pk-sec{grid-column:1/-1;margin:8px 2px 2px;font-size:var(--cap);font-weight:600;color:var(--mute)}
 .pk-sec:first-child{margin-top:0}
-.tile{position:relative;border-radius:8px}
-.tile .pick{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px 6px;border:0;background:none;border-radius:8px;text-align:center}
+.tile{position:relative;border-radius:4px}
+.tile .pick{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px 6px;border:0;background:none;border-radius:4px;text-align:center}
 .tile .pick:hover,.tile.hi .pick{background:var(--sel)}
 .tile.hi .pick{box-shadow:inset 0 0 0 2px var(--ink)}
-.tile img{width:var(--ico);height:var(--ico);border-radius:8px;display:block}
+.tile img{width:var(--ico);height:var(--ico);border-radius:4px;display:block}
 .tile .nm{font-size:var(--cap);line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile .zt{font-size:var(--cap);line-height:1.2;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile .wr{font-size:var(--cap);line-height:1.1;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -342,10 +345,10 @@ table.t{width:100%;border-collapse:collapse;font-size:var(--cap)}
 .pk-foot{padding:8px 14px 10px;border-top:1px solid var(--line);font-size:var(--cap);color:var(--mute)}
 .home{padding:24px var(--gap) 40px;max-width:1800px;margin:0 auto}
 @media (min-width:1900px){.home{max-width:2440px}.pk.inline{--ico:92px}}
-.home h1{margin:0 0 4px;font-size:var(--ans);font-weight:800;letter-spacing:-.01em}
+.home h1{margin:0 0 4px;font-size:1.35rem;font-weight:700}
 .home .lead{margin:0 0 14px;color:var(--mute)}
 .recent{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 12px;font-size:var(--cap);color:var(--mute)}
-.recent button{height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line2);background:var(--paper);font-size:var(--cap);color:var(--ink)}
+.recent button{height:32px;padding:0 12px;border-radius:4px;border:1px solid var(--line2);background:var(--paper);font-size:var(--cap);color:var(--ink)}
 .recent button i{font-style:normal;color:var(--mute)}
 .pk-close{display:none}
 
@@ -378,7 +381,7 @@ footer a{color:inherit}
 }
 /* ---------- live helper pill (localhost only) ---------- */
 .livebox{display:flex;align-items:center;gap:10px;flex:none;font-size:var(--cap)}
-.lpill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.lpill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:4px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
 .lpill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--line2)}
 .lpill[data-s=client]{color:var(--ink)}.lpill[data-s=client]::before{background:var(--flat)}
 .lpill[data-s=select]{color:var(--ink);border-color:var(--ink)}.lpill[data-s=select]::before{background:var(--me)}
@@ -390,7 +393,7 @@ footer a{color:inherit}
 .dwrap{display:grid;grid-template-columns:minmax(240px,19%) minmax(0,1fr) minmax(240px,19%);height:calc(100vh - var(--hd) - 64px - var(--wb, 0px));min-height:600px}
 .dcol{display:flex;flex-direction:column;min-height:0;background:var(--paper);border-right:1px solid var(--line)}
 .dcol.e{border-right:0;border-left:1px solid var(--line)}
-.dct{margin:0;padding:10px 14px;font-size:var(--cap);font-weight:800;letter-spacing:.08em;color:var(--mute);border-bottom:1px solid var(--line)}
+.dct{margin:0;padding:10px 14px;font-size:var(--cap);font-weight:600;color:var(--mute);border-bottom:1px solid var(--line)}
 .dcol.a .dct{color:var(--me)}.dcol.e .dct{color:var(--opp);text-align:right}
 .dwrap .slots{flex:1;display:flex;flex-direction:column;min-height:0}
 .dwrap .slot{position:relative;flex:1;min-height:84px;border-bottom:1px solid var(--line)}
@@ -411,7 +414,7 @@ footer a{color:inherit}
 .metag{font-style:normal;font-weight:800;font-size:var(--cap);padding:1px 7px;border-radius:4px;background:var(--me);color:#fff}
 .hv{font-style:normal;font-size:var(--cap);padding:1px 7px;border-radius:4px;border:1px solid currentColor}
 .sbot{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;font-size:var(--cap)}
-.srl{margin-left:auto;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.srl{margin-left:auto;font-weight:700;white-space:nowrap}
 .gs{font-style:normal;font-weight:400;margin-left:6px;padding:0 5px;border-radius:3px;border:1px dashed currentColor;opacity:.7}
 .xs{font-style:normal;font-weight:400;margin-left:6px;padding:0 5px;border-radius:3px;border:1px solid var(--line2);color:var(--mute);cursor:help}
 dl.about{margin:0;display:grid;gap:4px 0}
@@ -425,7 +428,7 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 /* role icons on a pick tile (after DraftGap's Pick.tsx): bottom-right, best role full, others dimmed */
 .sroles{position:absolute;right:6px;bottom:4px;z-index:2;display:flex;gap:2px;color:var(--ink)}
 .slot.full .sroles{color:#fff}
-.ric{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;min-width:34px;padding:2px 3px 0;border:0;border-radius:6px;background:none;color:inherit;font-size:13px;font-weight:700;line-height:1.15}
+.ric{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;min-width:34px;padding:2px 3px 0;border:0;border-radius:4px;background:none;color:inherit;font-size:13px;font-weight:700;line-height:1.15}
 .ric:hover{background:#ffffff26}
 .slot:not(.full) .ric:hover{background:var(--hover)}
 .ric .rsv{width:26px;height:26px;opacity:.5}
@@ -436,34 +439,34 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 .ric .rlk{position:absolute;top:-1px;right:0;width:13px;height:13px;color:inherit;filter:drop-shadow(0 0 1px #000)}
 .ric.lk{padding-bottom:2px}
 .slot.hasr .swr{max-width:calc(100% - 128px);overflow:hidden;text-overflow:ellipsis}
-.sx{width:28px;height:28px;border-radius:6px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);display:grid;place-items:center;padding:0}
+.sx{width:28px;height:28px;border-radius:4px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);display:grid;place-items:center;padding:0}
 .dmid{display:flex;flex-direction:column;min-height:0;min-width:0}
 .dtabs{display:flex;align-items:center;gap:4px;padding:0 var(--gap);border-bottom:1px solid var(--line);background:var(--bg)}
-.dtabs button{height:46px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mute);font-weight:800;letter-spacing:.06em}
+.dtabs button{height:46px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mute);font-weight:600}
 .dtabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .dtabs .warn{margin-left:auto;color:var(--warn);font-size:var(--cap)}
 .dsel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px var(--gap);border-bottom:1px solid var(--line);font-size:var(--cap);color:var(--mute)}
 .dsel b{color:var(--ink);margin-right:4px}
-.dbtn{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);font-size:var(--cap)}
+.dbtn{height:30px;padding:0 12px;border-radius:4px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);font-size:var(--cap)}
 .oretry{margin-left:8px;vertical-align:middle}
-.dbtn[aria-pressed=true]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.dbtn[aria-pressed=true]{background:var(--sel);color:var(--ink);border-color:var(--ink)}
 .dbody{flex:1;overflow:auto;padding:16px var(--gap) 28px;overscroll-behavior:contain}
 .dempty{padding:40px 0;color:var(--mute);font-size:1.05rem}
 .dhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
-.dhead img{width:56px;height:56px;border-radius:10px}
+.dhead img{width:56px;height:56px;border-radius:4px}
 .dhead h2{margin:0;font-size:1.4rem;font-weight:800;display:flex;align-items:baseline;gap:10px}
 .dhead h2 small{font-size:var(--cap);font-weight:400;color:var(--mute)}
 .dhead .sub{font-size:var(--cap);color:var(--mute)}
 .dhead .sub a{color:inherit}
 .dsum{flex:1 1 420px;margin:0;font-size:1.15rem;font-weight:700;line-height:1.4}
-.dblk{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.dblk{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:14px}
 .dblk h2{margin:0 0 10px;font-size:1rem;font-weight:800;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
 .dblk h2 span{font-size:var(--cap);font-weight:400;color:var(--mute)}
 .dblk h2 .dbtn{margin-left:auto}
 .ccg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:10px 18px}
 .cce{min-width:0}
 .cch{display:flex;align-items:center;gap:8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
-.cch img{width:28px;height:28px;border-radius:5px}
+.cch img{width:28px;height:28px;border-radius:4px}
 .cch small{font-size:var(--cap);color:var(--mute)}
 .cch .m{margin-left:auto;font-size:var(--cap);white-space:nowrap}
 .ccr{display:grid;grid-template-columns:18px 28px auto minmax(0,1fr);grid-template-areas:"k i cd cn" "k i ch ch";gap:2px 8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
@@ -482,7 +485,7 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 .mr{font-weight:700;white-space:nowrap}.mr small{font-weight:400;color:var(--mute)}
 .mr .gs{margin-left:6px}
 .mc{flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:8px!important}
-.mc img{width:32px;height:32px;border-radius:6px;flex:none}
+.mc img{width:32px;height:32px;border-radius:4px;flex:none}
 .mc > span{display:flex;flex-direction:column;min-width:0}
 .mc b{font-size:var(--fs)}
 .mc small{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -498,7 +501,7 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 .dmore p + p{margin-top:8px}
 .dmore p > b:first-child{font-size:var(--cap);color:var(--mute);min-width:5em}
 .ptop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
-.pq{flex:1 1 320px;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:20px;background:var(--paper)}
+.pq{flex:1 1 320px;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:4px;background:var(--paper)}
 .pq input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;outline:none}
 .ptab{display:grid;grid-template-columns:minmax(0,1fr) 140px}
 .ptab.t3{grid-template-columns:minmax(0,1fr) 140px 200px}
@@ -515,16 +518,16 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 .ph .th svg{flex:none}
 .ph .th[aria-pressed=true]{color:var(--ink)}
 .pc{display:flex;align-items:center;gap:10px}
-.pc img{width:36px;height:36px;border-radius:6px;flex:none}
+.pc img{width:36px;height:36px;border-radius:4px;flex:none}
 .pc > span{display:flex;align-items:baseline;gap:8px;min-width:0;flex-wrap:wrap}
 .pc small{font-size:var(--cap);color:var(--mute)}
 .ptr .r{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;font-variant-numeric:tabular-nums}
 .ptr .r small{font-size:var(--cap);color:var(--mute)}
 .pnone{grid-column:1/-1;padding:20px 0}
 .dbans{display:flex;align-items:center;gap:12px;height:64px;padding:0 14px;border-top:1px solid var(--line);background:var(--paper)}
-.dbans > span{font-size:var(--cap);font-weight:800;letter-spacing:.08em;color:var(--mute)}
+.dbans > span{font-size:var(--cap);font-weight:600;color:var(--mute)}
 .dbans > div{display:flex;gap:6px;flex-wrap:wrap}
-.ban{width:40px;height:40px;border-radius:50%;border:1px dashed var(--line2);background:var(--bg);color:var(--mute);padding:0;overflow:hidden;display:grid;place-items:center;font-size:1.1rem}
+.ban{width:40px;height:40px;border-radius:4px;border:1px dashed var(--line2);background:var(--bg);color:var(--mute);padding:0;overflow:hidden;display:grid;place-items:center;font-size:1.1rem}
 .ban img{width:100%;height:100%;filter:grayscale(1);opacity:.85}
 .ban.sel{box-shadow:0 0 0 2px var(--ink)}
 .ban.prev{border:2px dashed var(--ink2)}
@@ -541,10 +544,10 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
  .boxes{order:3;flex-basis:100%;display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px}
  .box{grid-column:1;height:46px}
  #box-vs{grid-row:2}
- .swap{grid-column:2;grid-row:1/3;width:46px;height:100%;border-radius:23px}
+ .swap{grid-column:2;grid-row:1/3;width:46px;height:100%;border-radius:4px}
  .roles{order:4;width:100%;overflow-x:auto;scrollbar-width:none}
  .roles button{height:40px}
- .theme{margin-left:auto}
+ .tgl{margin-left:auto}
  .theme button{height:36px}
  .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"main" "side" "list"}
  .list{position:static;height:auto;border-right:0;border-top:1px solid var(--line)}
@@ -562,7 +565,7 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
  .orow{min-height:52px}
  .orow.more{display:none}
  .list.all .orow.more{display:grid}
- .showall{display:block;margin:10px 14px;height:44px;width:calc(100% - 28px);border:1px solid var(--line2);border-radius:22px;background:var(--paper)}
+ .showall{display:block;margin:10px 14px;height:44px;width:calc(100% - 28px);border:1px solid var(--line2);border-radius:4px;background:var(--paper)}
  .opn{min-height:44px}
  .bw{grid-template-columns:1fr;gap:12px}
  .pk:not(.inline){position:fixed;inset:0;width:auto;max-height:none;border-radius:0;border:0}
@@ -606,6 +609,8 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
  .mw .mini{width:120px}
  .ptab,.ptab.t3{grid-template-columns:minmax(0,1fr) 84px}
  .ptab.t3{grid-template-columns:minmax(0,1fr) 76px 96px}
+ .ph .th{white-space:normal;height:auto;min-height:34px;line-height:1.2}
+ .ptr.ph .th.r{text-align:right}
  .pc small{display:none}
 }
 /* ---------- game review and blind review (local helper only) ---------- */
@@ -623,14 +628,14 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 .glist a:hover{background:var(--hover)}
 .glist .goff{color:var(--ink2);background:var(--hover)}
 .gch{display:flex;align-items:center;gap:10px;min-width:0;color:var(--ink)}
-.gch img,.gi0{width:36px;height:36px;border-radius:50%;flex:none;background:var(--chip-bg)}
+.gch img,.gi0{width:36px;height:36px;border-radius:4px;flex:none;background:var(--chip-bg)}
 .gi0{display:inline-block}
 .gch b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gch .gz{color:var(--mute);white-space:nowrap}
 .gres{text-align:right;white-space:nowrap}
 .gres.w{color:var(--me);font-weight:700}.gres.l{color:var(--opp);font-weight:700}
 .gans{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;align-items:center;padding:6px 0 16px;margin-bottom:14px;border-bottom:1.5px solid var(--ink)}
-.gans > img,.gi0.big{width:84px;height:84px;border-radius:50%;grid-row:span 4;align-self:start}
+.gans > img,.gi0.big{width:84px;height:84px;border-radius:4px;grid-row:span 4;align-self:start}
 .gans h1{margin:0;font-size:var(--ans);line-height:1.2}
 .gans p{margin:0}
 .gtot{font-size:var(--ans);line-height:1.2}
@@ -645,12 +650,12 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 .gth span:first-child{order:1}.gth span:nth-child(2){order:0}.gth span:last-child{order:2}
 .grw{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;padding:6px 0}
 .grl{padding-top:14px;font-weight:600;color:var(--ink2)}
-.gp{background:var(--paper);border:1px solid var(--line);border-radius:10px}
+.gp{background:var(--paper);border:1px solid var(--line);border-radius:4px}
 .gp.me{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
 .gp.none{padding:12px 14px}
 .gside{display:none;color:var(--mute);font-size:var(--cap);white-space:nowrap}
 .gp.none p{margin:0}
-.gpb{width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px;background:none;border:0;border-radius:10px;text-align:left}
+.gpb{width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px;background:none;border:0;border-radius:4px;text-align:left}
 .gpb:hover{background:var(--hover)}
 .gpt{margin-left:auto;white-space:nowrap;color:var(--ink2)}
 .gpt b{font-size:1.2rem;color:var(--ink)}
@@ -679,16 +684,16 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 .bt{margin:4px 0 8px;min-width:0}
 .btools{flex-wrap:wrap;align-items:center}
 .bform{display:flex;flex-direction:column;gap:10px;max-width:1100px}
-.bpair{margin:0;padding:10px 14px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);display:grid;gap:8px}
+.bpair{margin:0;padding:10px 14px 12px;border:1px solid var(--line);border-radius:4px;background:var(--paper);display:grid;gap:8px}
 .bpair legend{font-weight:700;padding:0 4px}
 .bvs{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
 .bx{color:var(--mute);font-weight:700}
 .bopts{display:flex;flex-wrap:wrap;gap:6px}
 .bopt{position:relative}
 .bopt input{position:absolute;opacity:0;width:1px;height:1px}
-.bopt span{display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--line2);border-radius:18px;cursor:pointer}
+.bopt span{display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--line2);border-radius:4px;cursor:pointer}
 .bopt span:hover{border-color:var(--mute)}
-.bopt input:checked + span{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.bopt input:checked + span{background:var(--sel);color:var(--ink);border-color:var(--ink);font-weight:600}
 .bopt input:focus-visible + span{outline:2px solid var(--ink);outline-offset:2px}
 .brev{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .brev .retry{margin-top:0}
@@ -756,7 +761,7 @@ a span[data-nk]{text-decoration:inherit}
  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></symbol>
 </svg>
 <header class="bar">
- <a class="logo" id="logo" href="#jungle"><i></i><span data-t="logo">对位查询</span></a>
+ <a class="logo" id="logo" href="#jungle"><svg class="mark" viewBox="6 6 52 52" aria-hidden="true"><clipPath id="lvsq"><rect x="6" y="6" width="52" height="52" rx="9"/></clipPath><g clip-path="url(#lvsq)"><polygon class="ma" points="6,13 51,58 6,58"/><polygon class="mb" points="13,6 58,6 58,51"/></g></svg><span>Laneview</span></a>
  <nav class="roles" id="roles" aria-label="位置" data-ta="aria-label:nav"></nav>
  <div class="boxes" role="search">
   <button type="button" class="box me" id="box-me" aria-haspopup="dialog" aria-expanded="false" data-fk="box-me"><b data-t="box.me">我</b><span data-t="box.pick">选英雄</span></button>
@@ -765,8 +770,8 @@ a span[data-nk]{text-decoration:inherit}
  </div>
  <span class="meta" id="meta"></span>
  <div class="livebox" id="livebox" hidden><span class="lpill" id="livepill" data-s="off" role="status"></span><label class="follow" id="followlbl" data-ta="title:live.followTip"><input type="checkbox" id="follow" checked> <span data-t="live.follow">跟随选人</span></label></div>
- <div class="theme" role="group" aria-label="配色" data-ta="aria-label:theme"><button type="button" data-th="light" data-t="theme.light">浅色</button><button type="button" data-th="dark" data-t="theme.dark">深色</button></div>
- <div class="theme lang" role="group" aria-label="语言 / Language"><button type="button" data-lang="zh" lang="zh-CN">中</button><button type="button" data-lang="en" lang="en">EN</button></div>
+ <div class="tgl"><div class="theme" role="group" aria-label="配色" data-ta="aria-label:theme"><button type="button" data-th="light" data-t="theme.light">浅色</button><button type="button" data-th="dark" data-t="theme.dark">深色</button></div>
+ <div class="theme lang" role="group" aria-label="语言 / Language"><button type="button" data-lang="zh" lang="zh-CN">中</button><button type="button" data-lang="en" lang="en">EN</button></div></div>
 </header>
 <p id="warnbar" hidden></p>
 <p id="msg" role="status"></p>
@@ -785,7 +790,7 @@ a span[data-nk]{text-decoration:inherit}
  </ul>
  <p>颜色只表示一件事：蓝色是对我有利，橙色是对对面有利，灰色是看不出差别。95% 区间按局数算（Wilson 区间）。条上的色带就是这个区间：整段在中线右边是蓝色，整段在左边是橙色，跨过中线是灰色斜纹。时长图里两边区间不重叠的时段涂蓝色或橙色，重叠的时段是灰色斜纹。</p>
  <p id="errs"></p>
- <p>本站与 Riot Games 无关。This project isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+ <p>Laneview 与 Riot Games 无关。This project isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
 </footer>
 
 <script>
@@ -839,7 +844,7 @@ const I18N = {zh: {
   'live.off': '未连接', 'live.client': '已连接客户端', 'live.select': '选人中', 'live.stale': '数据可能过期',
   'live.tip.off': '本机助手 live.py 没在运行，或者客户端没开', 'live.tip.client': '助手已连上英雄联盟客户端，开始选人时会自动跳到选人页',
   'live.tip.select': '正在选人，选人页跟着客户端更新', 'live.follow': '跟随选人', 'live.followTip': '开始选人时自动打开选人页，并用客户端的数据填格子',
-  'd.nav': '选人', 'd.title': '对位查询 · 选人', 'd.allyTitle': '我方', 'd.enemyTitle': '对面', 'd.anaTab': '对位分析', 'd.pickTab': '选英雄',
+  'd.nav': '选人', 'd.title': '选人 · Laneview', 'd.allyTitle': '我方', 'd.enemyTitle': '对面', 'd.anaTab': '对位分析', 'd.pickTab': '选英雄',
   'd.me': '我', 'd.ally': '我方', 'd.enemy': '对面', 'd.meSide': '我', 'd.hover': '预选', 'd.guess': '猜', 'd.posGuessTip': '客户端没给你的位置，先用这个英雄最常打的位置或第一个空位',
   'd.rl.pred': (r, p) => `${r}，${p}%，点一下锁定`, 'd.rl.lock': r => `${r}，已锁定，点一下解锁`, 'd.rl.client': r => `${r}，来自客户端`,
   'd.rl.mine': r => `${r}，我的位置`, 'd.rl.mineTo': (r, p) => `${r}，这个英雄 ${p}% 的对局在这个位置，点一下换成我的位置`, 'd.rl.group': n => `${n} 的位置`,
@@ -888,6 +893,9 @@ const I18N = {zh: {
   'fav.off': (n, r) => `取消收藏${n ? ' ' + n : ''}（${r}）`,
   'recent': '最近：',
   'tag.mv': '位移',
+  'ab.hard': '硬控',
+  'ab.noHard': '没有硬控',
+  'ab.soft': '减速类：',
   'tag.sh': '护盾',
   'tag.hl': '治疗',
   'tag.st': '隐身',
@@ -1059,7 +1067,7 @@ const I18N = {zh: {
   'm.h1': (a, b, r) => `${a} 对 ${b} · ${r}`,
   'm.vs': '对',
   'verdict': (c, a, b) => !c ? '没有这一对的对位数据' : c === 'up' ? `${a} 占优` : c === 'down' ? `${b} 占优` : '看不出谁占优',
-  'logo': '对位查询', 'say.pair': (t, v) => `${t}：${v}`,
+  'logo': 'Laneview', 'say.pair': (t, v) => `${t}：${v}`,
   'nav': '位置',
   'swap': '交换两边',
   'theme': '配色',
@@ -1082,7 +1090,7 @@ const I18N = {zh: {
   'warn.end': '。',
   'meta': (p, n, up) => `版本 ${p} · 全球金牌及以上 · ${n} 个英雄位置 · ${up}`,
   'errs': '这次刷新失败的请求（前几条）：',
-  'footer': " <b>数据来源</b>\n <ul>\n  <li>对位胜率、局数、按游戏时长的胜率：<a href=\"https://lolalytics.com\" rel=\"noopener\">lolalytics</a>，全球、金牌及以上，每 12 小时刷新。lolalytics 按每个玩家自己的段位筛对局，A 的页面和 B 的页面不是同一批对局，所以对位胜率取两边平均（DraftGap 的做法）。</li>\n  <li>对线（打野是前期）优势方、单杀优势方、建议打法：<a href=\"https://github.com/opgginc/opgg-mcp\" rel=\"noopener\">OP.GG MCP</a>，只覆盖每个英雄最常碰到的几个对手，全段位，每天刷新。</li>\n  <li>出装（出门装、核心三件、鞋子、第 1 到第 5 件）：lolalytics 同一页面，和对位胜率一起刷新；装备图标和名字来自 Riot Data Dragon。</li>\n  <li>对线（15 分钟金币、经验、补刀差，赢线和输线判定）：<a href=\"https://metabot.gg/en/league/methodology\" rel=\"noopener\">MetaBot.GG</a>。它自己通过 Riot 官方接口采集北美、欧西、韩服的排位，这里用翡翠及以上（它的对线数据只分全部段位和翡翠及以上两档），当前版本，每 12 小时刷新。MetaBot 只按每个英雄的主位置出对位表，所以副位置的对位常常没有数据。每处对线数据都带着指向它来源页面的链接（左边对手列表和对线一栏里，数字本身就是链接），这是 MetaBot 允许转载的条件。MetaBot 的对位表从对手一侧写数字；能用对手的表时直接照搬，只有自己的表时正负号换过来。</li>\n  <li>全清时间：<a href=\"https://jungleclear.lol\" rel=\"noopener\">JungleClear</a> 的录像示范成绩，每周刷新。技能、图标：Riot Data Dragon。技能标签：控制和伤害类型来自 Riot Data Dragon；锁头/方向来自 <a href=\"https://www.communitydragon.org/\" rel=\"noopener\">CommunityDragon</a>（当前版本游戏文件）。</li>\n </ul>\n <p>颜色只表示一件事：蓝色是对我有利，橙色是对对面有利，灰色是看不出差别。95% 区间按局数算（Wilson 区间）。条上的色带就是这个区间：整段在中线右边是蓝色，整段在左边是橙色，跨过中线是灰色斜纹。时长图里两边区间不重叠的时段涂蓝色或橙色，重叠的时段是灰色斜纹。</p>\n <p id=\"errs\"></p>\n <p>本站与 Riot Games 无关。This project isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>",
+  'footer': " <b>数据来源</b>\n <ul>\n  <li>对位胜率、局数、按游戏时长的胜率：<a href=\"https://lolalytics.com\" rel=\"noopener\">lolalytics</a>，全球、金牌及以上，每 12 小时刷新。lolalytics 按每个玩家自己的段位筛对局，A 的页面和 B 的页面不是同一批对局，所以对位胜率取两边平均（DraftGap 的做法）。</li>\n  <li>对线（打野是前期）优势方、单杀优势方、建议打法：<a href=\"https://github.com/opgginc/opgg-mcp\" rel=\"noopener\">OP.GG MCP</a>，只覆盖每个英雄最常碰到的几个对手，全段位，每天刷新。</li>\n  <li>出装（出门装、核心三件、鞋子、第 1 到第 5 件）：lolalytics 同一页面，和对位胜率一起刷新；装备图标和名字来自 Riot Data Dragon。</li>\n  <li>对线（15 分钟金币、经验、补刀差，赢线和输线判定）：<a href=\"https://metabot.gg/en/league/methodology\" rel=\"noopener\">MetaBot.GG</a>。它自己通过 Riot 官方接口采集北美、欧西、韩服的排位，这里用翡翠及以上（它的对线数据只分全部段位和翡翠及以上两档），当前版本，每 12 小时刷新。MetaBot 只按每个英雄的主位置出对位表，所以副位置的对位常常没有数据。每处对线数据都带着指向它来源页面的链接（左边对手列表和对线一栏里，数字本身就是链接），这是 MetaBot 允许转载的条件。MetaBot 的对位表从对手一侧写数字；能用对手的表时直接照搬，只有自己的表时正负号换过来。</li>\n  <li>全清时间：<a href=\"https://jungleclear.lol\" rel=\"noopener\">JungleClear</a> 的录像示范成绩，每周刷新。技能、图标：Riot Data Dragon。技能标签：控制和伤害类型来自 Riot Data Dragon；锁头/方向来自 <a href=\"https://www.communitydragon.org/\" rel=\"noopener\">CommunityDragon</a>（当前版本游戏文件）。</li>\n </ul>\n <p>颜色只表示一件事：蓝色是对我有利，橙色是对对面有利，灰色是看不出差别。95% 区间按局数算（Wilson 区间）。条上的色带就是这个区间：整段在中线右边是蓝色，整段在左边是橙色，跨过中线是灰色斜纹。时长图里两边区间不重叠的时段涂蓝色或橙色，重叠的时段是灰色斜纹。</p>\n <p id=\"errs\"></p>\n <p>Laneview 与 Riot Games 无关。This project isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>",
   'about.t': '数据说明',
   'about.colourH': '颜色',
   'about.colour': '蓝色对你有利，橙色对对手有利，灰色斜纹是数据看不出差别。只有 95% 区间（按局数算的 Wilson 区间）整段离开参照线时才上色。',
@@ -1184,7 +1192,7 @@ const I18N = {zh: {
   'live.off': 'Not connected', 'live.client': 'Client connected', 'live.select': 'Champ select', 'live.stale': 'Data may be stale',
   'live.tip.off': 'The local helper live.py is not running, or the client is closed', 'live.tip.client': 'Connected to the League client; the draft page opens when champ select starts',
   'live.tip.select': 'Champ select in progress; the draft page follows the client', 'live.follow': 'Follow draft', 'live.followTip': 'Open the draft page when champ select starts and fill it from the client',
-  'd.nav': 'Draft', 'd.title': 'Matchups · Draft', 'd.allyTitle': 'Ally', 'd.enemyTitle': 'Enemy', 'd.anaTab': 'Matchups', 'd.pickTab': 'Pick',
+  'd.nav': 'Draft', 'd.title': 'Draft · Laneview', 'd.allyTitle': 'Ally', 'd.enemyTitle': 'Enemy', 'd.anaTab': 'Matchups', 'd.pickTab': 'Pick',
   'd.me': 'You', 'd.ally': 'Ally', 'd.enemy': 'Enemy', 'd.meSide': 'You', 'd.hover': 'Hovering', 'd.guess': 'guess', 'd.posGuessTip': 'The client sent no position for you; using this champion\'s main role or the first free one',
   'd.rl.pred': (r, p) => `${r}, ${p}%, click to lock`, 'd.rl.lock': r => `${r}, locked, click to unlock`, 'd.rl.client': r => `${r}, from the client`,
   'd.rl.mine': r => `${r}, my role`, 'd.rl.mineTo': (r, p) => `${r}, ${p}% of this champion's games, click to make it my role`, 'd.rl.group': n => `Roles of ${n}`,
@@ -1234,6 +1242,9 @@ const I18N = {zh: {
   'fav.off': (n, r) => `Unfavourite${n ? ' ' + n : ''} (${r})`,
   'recent': 'Recent:',
   'tag.mv': 'Dash',
+  'ab.hard': 'Hard CC',
+  'ab.noHard': 'No hard CC',
+  'ab.soft': 'Soft CC:',
   'tag.sh': 'Shield',
   'tag.hl': 'Heal',
   'tag.st': 'Stealth',
@@ -1405,7 +1416,7 @@ const I18N = {zh: {
   'm.h1': (a, b, r) => `${a} vs ${b} · ${r}`,
   'm.vs': 'vs',
   'verdict': (c, a, b) => !c ? 'No matchup data for this pair' : c === 'up' ? `${a} favoured` : c === 'down' ? `${b} favoured` : 'Too close to call',
-  'logo': 'Matchups', 'say.pair': (t, v) => `${t}: ${v}`,
+  'logo': 'Laneview', 'say.pair': (t, v) => `${t}: ${v}`,
   'nav': 'Role',
   'swap': 'Swap sides',
   'theme': 'Theme',
@@ -1428,7 +1439,7 @@ const I18N = {zh: {
   'warn.end': '.',
   'meta': (p, n, up) => `Patch ${p} · Global Gold+ · ${n} champion-roles · ${up}`,
   'errs': 'Failed requests in this refresh (first few): ',
-  'footer': " <b>Data sources</b>\n <ul>\n  <li>Matchup win rates, games, win rate by game length: <a href=\"https://lolalytics.com\" rel=\"noopener\">lolalytics</a>, global, Gold and above, refreshed every 12 hours. lolalytics filters games by each player's own rank, so A's page and B's page hold different games; matchup win rates therefore average both sides (as DraftGap does).</li>\n  <li>Lane (early game for junglers) advantage, solo kill advantage, suggested play style: <a href=\"https://github.com/opgginc/opgg-mcp\" rel=\"noopener\">OP.GG MCP</a>; it covers only each champion's most common opponents, all ranks, refreshed daily.</li>\n  <li>Builds (starting items, core three, boots, items 1 to 5): the same lolalytics pages, refreshed with the matchup win rates; item icons and names from Riot Data Dragon.</li>\n  <li>Lane stats (gold, XP and CS difference at 15 minutes, lane win/loss call): <a href=\"https://metabot.gg/en/league/methodology\" rel=\"noopener\">MetaBot.GG</a>. It collects ranked games from NA, EUW and KR through Riot's official API; this site uses Emerald and above (its lane data only comes as all ranks or Emerald+), current patch, refreshed every 12 hours. MetaBot only publishes matchup tables for each champion's main role, so off-role matchups often have no data. Every lane figure links to its source page (in the opponent list on the left and in the lane row, the number itself is the link); this is MetaBot's condition for reuse. MetaBot's tables give numbers from the opponent's side; when the opponent's table exists it is used as is, and when only the champion's own table exists the signs are flipped.</li>\n  <li>Full clear times: demo runs by <a href=\"https://jungleclear.lol\" rel=\"noopener\">JungleClear</a>, refreshed weekly. Abilities and icons: Riot Data Dragon. Ability tags: crowd control and damage types from Riot Data Dragon; targeting from <a href=\"https://www.communitydragon.org/\" rel=\"noopener\">CommunityDragon</a> (current game files).</li>\n </ul>\n <p>Colour means one thing only: blue is good for you, orange is good for the opponent, grey means the data can't tell. The 95% interval is computed from the number of games (Wilson interval). The band on a bar is that interval: entirely right of the centre line is blue, entirely left is orange, crossing it is grey and hatched. In the game-length chart, segments where the two intervals do not overlap are shaded blue or orange; where they overlap, grey and hatched.</p>\n <p id=\"errs\"></p>\n <p>This project isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>\n",
+  'footer': " <b>Data sources</b>\n <ul>\n  <li>Matchup win rates, games, win rate by game length: <a href=\"https://lolalytics.com\" rel=\"noopener\">lolalytics</a>, global, Gold and above, refreshed every 12 hours. lolalytics filters games by each player's own rank, so A's page and B's page hold different games; matchup win rates therefore average both sides (as DraftGap does).</li>\n  <li>Lane (early game for junglers) advantage, solo kill advantage, suggested play style: <a href=\"https://github.com/opgginc/opgg-mcp\" rel=\"noopener\">OP.GG MCP</a>; it covers only each champion's most common opponents, all ranks, refreshed daily.</li>\n  <li>Builds (starting items, core three, boots, items 1 to 5): the same lolalytics pages, refreshed with the matchup win rates; item icons and names from Riot Data Dragon.</li>\n  <li>Lane stats (gold, XP and CS difference at 15 minutes, lane win/loss call): <a href=\"https://metabot.gg/en/league/methodology\" rel=\"noopener\">MetaBot.GG</a>. It collects ranked games from NA, EUW and KR through Riot's official API; this site uses Emerald and above (its lane data only comes as all ranks or Emerald+), current patch, refreshed every 12 hours. MetaBot only publishes matchup tables for each champion's main role, so off-role matchups often have no data. Every lane figure links to its source page (in the opponent list on the left and in the lane row, the number itself is the link); this is MetaBot's condition for reuse. MetaBot's tables give numbers from the opponent's side; when the opponent's table exists it is used as is, and when only the champion's own table exists the signs are flipped.</li>\n  <li>Full clear times: demo runs by <a href=\"https://jungleclear.lol\" rel=\"noopener\">JungleClear</a>, refreshed weekly. Abilities and icons: Riot Data Dragon. Ability tags: crowd control and damage types from Riot Data Dragon; targeting from <a href=\"https://www.communitydragon.org/\" rel=\"noopener\">CommunityDragon</a> (current game files).</li>\n </ul>\n <p>Colour means one thing only: blue is good for you, orange is good for the opponent, grey means the data can't tell. The 95% interval is computed from the number of games (Wilson interval). The band on a bar is that interval: entirely right of the centre line is blue, entirely left is orange, crossing it is grey and hatched. In the game-length chart, segments where the two intervals do not overlap are shaded blue or orange; where they overlap, grey and hatched.</p>\n <p id=\"errs\"></p>\n <p>Laneview isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>\n",
   'about.t': 'About the data',
   'about.colourH': 'Colour',
   'about.colour': 'Blue is good for you, orange is good for the opponent, grey with hatching means the data cannot tell. Colour appears only when the 95% interval (Wilson, from the number of games) clears the reference line.',
@@ -1810,9 +1821,23 @@ function tagChips(t) {
   for (const k of ['sh', 'hl', 'st', 'sp']) if (t[k]) c.push(`<span class="chip">${T('tag.' + k)}</span>`);
   return c.length ? `<div class="chips">${c.join('')}</div>` : '';
 }
+// one line per champion: which keys carry hard CC, which only slow or similar
+function ccSummary(rows) {
+  if (!rows.some(r => r.t && typeof r.t === 'object')) return '';
+  const name = k => own(I18N.zh, 'cc.' + k) ? Tt('cc.' + k) : String(k);
+  const hard = [], soft = [];
+  for (const r of rows) {
+    const cc = r.t && Array.isArray(r.t.cc) ? r.t.cc : [];
+    const h = cc.filter(k => !CC_SOFT.has(k));
+    if (h.length) hard.push(`<b>${esc(r.key)}</b> ${h.map(k => esc(name(k))).join(' ')}`);
+    if (cc.some(k => CC_SOFT.has(k))) soft.push(esc(r.key));
+  }
+  return `<div class="ccs">${hard.length ? `<span class="chip hard">${T('ab.hard')}</span><span>${hard.join(' · ')}</span>` : `<span>${T('ab.noHard')}</span>`}${soft.length ? `<span>${T('ab.soft')} ${soft.join(' ')}</span>` : ''}</div>`;
+}
 // passive tags live in passiveT (fetch.py); passive.t accepted too
 const passiveTags = c => c.passiveT || (c.passive && typeof c.passive === 'object' ? c.passive.t : null);
 const passiveName = c => typeof c.passive === 'object' ? c.passive?.name : c.passive;
+const ccRowsOf = c => [{key: 'P', t: passiveTags(c)}].concat((c.spells || []).map(s => ({key: s.slot, t: s.t})));
 function abilities(ids) {
   const ver = IX.ddragon;
   const img = (file, kind) => file ? `<img src="https://ddragon.leagueoflegends.com/cdn/${encodeURIComponent(ver)}/img/${kind}/${encodeURIComponent(file)}" alt="" loading="lazy" width="36" height="36">` : '<img alt="">';
@@ -1823,7 +1848,7 @@ function abilities(ids) {
     const rows = [{key: 'P', name: passiveName(c), img: c.passiveImg, kind: 'passive', t: passiveTags(c)}]
       .concat(c.spells.map(s => ({key: s.slot, name: s.name, img: s.img, kind: 'spell', cd: s.cd, t: s.t})));
     return `<div class="ab"><div class="abh"><img src="${icon(id)}" alt="" class="${k ? 'b' : 'a'}">${esc(nm(id))}<span class="m" style="font-weight:400">${esc(zhD(id))}</span></div>
-      ${rows.map(r => { const ch = tagChips(r.t); if (ch) anyTag = true; return `<div class="sp"><span class="k">${esc(r.key)}</span>${img(r.img, r.kind)}<div><div class="t1"><b>${r.cd ? esc(r.cd.join(' / ')) : T('d.passive')}</b><span>${esc(r.name || '')}</span></div>${ch}</div></div>`; }).join('')}</div>`;
+      ${ccSummary(rows)}${rows.map(r => { const ch = tagChips(r.t); if (ch) anyTag = true; return `<div class="sp"><span class="k">${esc(r.key)}</span>${img(r.img, r.kind)}<div><div class="t1"><b>${r.cd ? esc(r.cd.join(' / ')) : T('d.passive')}</b><span>${esc(r.name || '')}</span></div>${ch}</div></div>`; }).join('')}</div>`;
   };
   const html = ids.map(block).join('');
   const note = `${T('ab.sub')} · ${esc(patchName(ver))}.${anyTag ? ' ' + T('src.tags') : ''}`;
@@ -1907,7 +1932,7 @@ const plain = h => unesc(String(h).replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ')
 const row = (n, q, ans, cap, ev, cls = '') => {
   const c = cap ? plain(cap) : '';
   if (c) ABOUT.push([plain(q), cap]);
-  return `<section class="q ${cls}" aria-labelledby="q${n}"${c ? ` aria-describedby="q${n}d"` : ''}><div><h2 class="ql" id="q${n}"><span>${n}</span>${q}</h2><p class="ans"${c ? ` title="${esc(c)}"` : ''}>${ans}</p>${c ? `<p class="sr" id="q${n}d">${esc(c)}</p>` : ''}</div>${ev ? `<div class="ev">${ev}</div>` : ''}</section>`;
+  return `<section class="q ${cls}" aria-labelledby="q${n}"${c ? ` aria-describedby="q${n}d"` : ''}><div><h2 class="ql" id="q${n}">${q}</h2><p class="ans"${c ? ` title="${esc(c)}"` : ''}>${ans}</p>${c ? `<p class="sr" id="q${n}d">${esc(c)}</p>` : ''}</div>${ev ? `<div class="ev">${ev}</div>` : ''}</section>`;
 };
 function aboutDet() {
   const items = [...ABOUT, [T('about.colourH'), T('about.colour')]];
@@ -2372,7 +2397,7 @@ function champPage(rf, a, role) {
 }
 function matchPage(rf, a, b, role, m) {
   const A = rf[a], B = rf[b], t = tags(rf, a, b);
-  const who = (id, R, cls) => `<div class="who"><img class="${cls}" src="${icon(id)}" alt=""><div><div class="h1">${esc(nm(id))}${zhD(id) ? `<small>${esc(zhD(id))}</small>` : ''}${starBtn(role, id)}</div><div class="sub">${R ? T('m.sub', String(R.tier ?? ''), ROLE[role], R.wr.toFixed(1)) : T('m.noRole')}</div></div></div>`;
+  const who = (id, R, cls) => `<div class="who"><img class="${cls}" src="${icon(id)}" alt=""><div><div class="h1">${esc(nm(id))}${zhD(id) ? `<small>${esc(zhD(id))}</small>` : ''}${starBtn(role, id)}</div><div class="sub">${R ? T('m.sub', String(R.tier ?? ''), ROLE[role], R.wr.toFixed(1)) : T('m.noRole')}</div>${CH[id] ? ccSummary(ccRowsOf(CH[id])) : ''}</div></div>`;
   return `<main><h1 class="sr" tabindex="-1" id="h1">${T('m.h1', nm(a), nm(b), ROLE[role])}</h1>
     <div class="duel">${who(a, A, 'a')}<span class="vs">${T('m.vs')}</span>${who(b, B, 'b')}<div class="role" title="${esc(Tt('patchGold', patchName(A.patch || IX.patch)))}"><b>${ROLE[role]}</b></div></div>
     ${q1(rf, m, a, b)}${q2(role, t, a, b)}${q3(rf, a, b)}${q4(t, a, role)}${q5(role, a, b)}${q6(rf, a, role)}</main>`;
@@ -3278,7 +3303,7 @@ async function render() {
   if (!a) {
     home = true;
     html = homePage(role);
-    title = `${Tt('logo')} · ${ROLE[role]}`;
+    title = `${ROLE[role]} · ${Tt('logo')}`;
   } else if (!rf[a]) {
     const has = Object.keys(ROLE).filter(r => roleRow(r, a));
     html = `<div class="empty">${T('few.role', nm(a), ROLE[role])}${has.length ? ' ' + T('few.has', has.map(r => H(`<a href="#${r}-${esc(a)}">${ROLE[r]}</a>`))) : ''}</div>`;
@@ -3310,7 +3335,7 @@ async function render() {
   app.innerHTML = html;
   app.querySelectorAll('details').forEach((x, i) => { if (opened[i]) x.open = true; });
   numPulse(['page', LANG, key].join('|'));
-  document.title = title;
+  document.title = title.endsWith(Tt('logo')) ? title : `${title} · ${Tt('logo')}`;
   $('#live').textContent = live || title;
   drawChart();
 

@@ -1,0 +1,220 @@
+name: build-desktop-app
+
+# Two builds, both unsigned:
+#  - build:   Laneview.exe, one PyInstaller exe (live/app.py: Edge/Chrome --app window), no installer.
+#  - desktop: the Tauri app (app/): NSIS setup.exe and .msi, with the helper (live/helper_main.py, a second
+#             PyInstaller exe) carried as the external binary.
+# site/data and site/img are NOT bundled: the helper fetches them from the public site at run time.
+# Manual runs only upload the files as workflow artifacts. A tag app-v* also attaches them to a GitHub Release.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["app-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Launcher tests
+        shell: pwsh
+        run: python -I live/test_app.py
+
+      - name: Install PyInstaller
+        shell: pwsh
+        run: python -m pip install "pyinstaller==6.22.3"
+
+      # No --specpath/--distpath: the spec file lands in the repo root, the exe in dist/, and the
+      # relative --paths/--add-data/--icon values mean the same thing whichever way PyInstaller reads them.
+      - name: Build exe
+        shell: pwsh
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile --windowed
+          --name Laneview --icon live/app.ico --paths live
+          --add-data "site/index.html;site"
+          live/app.py
+
+      - name: Smoke test the exe
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:LOCALAPPDATA "lol-matchup\app.log"
+          if (Test-Path $log) { Remove-Item $log }
+          $l = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+          $l.Start(); $port = $l.LocalEndpoint.Port; $l.Stop()
+          $env:LOLMATCHUP_SMOKE = "1"
+          $p = Start-Process -FilePath "dist\Laneview.exe" -ArgumentList @("--demo", "--port", "$port") -PassThru
+          $finished = $p.WaitForExit(90000)
+          if (Test-Path $log) { Get-Content $log }
+          if (-not $finished) { $p.Kill(); throw "smoke test timed out" }
+          $p.WaitForExit()
+          if ($p.ExitCode -ne 0) { throw "smoke test failed, exit code $($p.ExitCode)" }
+          if (-not (Select-String -Path $log -Pattern "smoke ok" -Quiet)) { throw "smoke test did not report ok" }
+
+      - name: SHA-256
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash dist\Laneview.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  Laneview.exe" | Out-File -FilePath dist\Laneview.exe.sha256 -Encoding ascii
+          Write-Host "SHA-256 $h"
+          "SHA-256 of Laneview.exe: ``$h``" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Laneview
+          path: |
+            dist/Laneview.exe
+            dist/Laneview.exe.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Helper tests
+        shell: pwsh
+        run: python -I live/test_helper_main.py
+
+      - name: Install PyInstaller
+        shell: pwsh
+        run: python -m pip install "pyinstaller==6.22.3"
+
+      - name: Rust toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustc -vV
+
+      - name: Cache tauri-cli
+        id: tauri-cli
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-tauri.exe
+          key: tauri-cli-2.13.1-${{ runner.os }}
+
+      - name: Install tauri-cli
+        if: steps.tauri-cli.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: cargo install tauri-cli --version 2.13.1 --locked
+
+      - name: Cache Rust build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            app/src-tauri/target
+          key: tauri-target-${{ runner.os }}-${{ hashFiles('app/src-tauri/Cargo.lock') }}
+          restore-keys: tauri-target-${{ runner.os }}-
+
+      - name: Build the helper exe
+        shell: pwsh
+        run: ./app/build-helper.ps1 -Python python
+
+      - name: Smoke test the helper exe
+        shell: pwsh
+        run: |
+          $helper = Get-ChildItem app\src-tauri\binaries\laneview-helper-*.exe | Select-Object -First 1
+          $psi = [System.Diagnostics.ProcessStartInfo]::new($helper.FullName)
+          $psi.Arguments = "--demo --port 8790 --exit-on-stdin-eof --parent-pid $PID"
+          $psi.UseShellExecute = $false
+          $psi.RedirectStandardOutput = $true
+          $psi.RedirectStandardInput = $true
+          $psi.CreateNoWindow = $true
+          $p = [System.Diagnostics.Process]::Start($psi)
+          $first = $p.StandardOutput.ReadLineAsync()
+          if (-not $first.Wait(60000)) { $p.Kill(); throw "helper printed no READY line" }
+          if ($first.Result -notmatch '^READY (\d+)$') { $p.Kill(); throw "unexpected first line: $($first.Result)" }
+          $port = $Matches[1]
+          $draft = Invoke-RestMethod "http://127.0.0.1:$port/draft"
+          if ($draft.v -ne 1) { $p.Kill(); throw "/draft did not answer" }
+          $page = Invoke-WebRequest "http://127.0.0.1:$port/" -UseBasicParsing
+          if ($page.StatusCode -ne 200 -or $page.Content -notmatch '<html') { $p.Kill(); throw "page did not load" }
+          $p.StandardInput.Close()
+          if (-not $p.WaitForExit(15000)) { $p.Kill(); throw "helper did not stop when stdin closed" }
+          Write-Host "helper ok on port $port"
+
+      # Bundling downloads NSIS and WiX itself (hosted runner only).
+      - name: Build the app and installers
+        shell: pwsh
+        working-directory: app
+        run: cargo tauri build -- --locked
+
+      - name: SHA-256
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem app\src-tauri\target\release\bundle\nsis\*-setup.exe, app\src-tauri\target\release\bundle\msi\*.msi
+          if ($files.Count -ne 2) { throw "expected one NSIS setup.exe and one .msi, found $($files.Count)" }
+          New-Item -ItemType Directory -Force installer | Out-Null
+          $files | Copy-Item -Destination installer
+          Get-ChildItem installer | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($_.Name)" | Out-File -FilePath installer\SHA256SUMS.txt -Encoding utf8 -Append
+            Write-Host "SHA-256 $h  $($_.Name)"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Laneview-installer
+          path: installer/*
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    needs: [build, desktop]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Laneview
+          path: out
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Laneview-installer
+          path: out-installer
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          sha=$(cut -d' ' -f1 out/Laneview.exe.sha256)
+          notes="Unsigned Windows builds of the Laneview desktop app. Windows SmartScreen will warn: More info, then Run anyway.
+
+          Recommended: the installer (Laneview_*_x64-setup.exe, or the .msi). Laneview.exe is the no-install version that opens an Edge/Chrome app window.
+          SHA-256 of Laneview.exe: $sha
+          Installer hashes are in SHA256SUMS.txt."
+          files=(out/Laneview.exe out/Laneview.exe.sha256 out-installer/*)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            gh release create "$TAG" "${files[@]}" \
+              --title "Laneview app $TAG" --notes "$notes" --verify-tag
+          fi
