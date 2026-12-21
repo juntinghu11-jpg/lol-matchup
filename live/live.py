@@ -1647,6 +1647,10 @@ class Reviewer:
         acct = cap[0][2] if cap else None
         ref = score.build_reference(self.store.rows(acct), f["meta"]["queue"], exclude=key)
         res = score.score(f, ref, self.lane_expect())
+        # Riot's policies do not allow a channel for evaluating other players: the others are only champion and role.
+        # They are scored in memory because a score is relative to the game, and dropped here
+        for p in (p for team in res["teams"] for p in team if not p["me"]):
+            p.update(total=None, sub=None, plus=[], minus=[], flags=[])
         out = {"v": 1, "id": gid, "minutes": res["minutes"], "queue": res["queue"], "patch": res["patch"],
                "refused": res["refused"], "winner": res["winner"], "sides": res["sides"], "teams": res["teams"],
                "ref": dict(res["ref"], store=self.store_state(acct)),

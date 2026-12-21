@@ -9,7 +9,7 @@ Sources (public, low frequency, honest User-Agent):
     champion, fetched once per patch with a pause between requests; only the result is cached
   - lolalytics champion pages: matchup win rates and games, win rate by game length
     (tier gold_plus, all regions; every 12 h); also the champion's win rate against the
-    enemies in the other four lanes (site/data/cross-<role>.json); the win rate with each teammate from
+    enemies in the other four lanes; the win rate with each teammate from
     the "Synergy" tab (a1.lolalytics.com/mega build-team, one request per champion and role, cached in
     cache/lolateam.json). Both pages of every pair, opponents and teammates, are averaged into
     site/data/draft.json for the draft view, see draft_pairs; nav.lanes, the share of each
@@ -1740,9 +1740,10 @@ def main():
     for r in ROLES:
         roles_index[r].sort(key=lambda x: -x[2])
         write_json(OUT / f"role-{r}.json", role_files[r])
-        write_json(OUT / f"cross-{r}.json", cross_files[r])
     write_json(OUT / "champs.json", champs_json(champs, mk))
     write_json(OUT / "draft.json", draft_pairs(role_files, cross_files, team, patch))
+    for name in ["duo.json", *(f"cross-{r}.json" for r in ROLES)]:  # replaced by draft.json; the folder comes back from the cache
+        (OUT / name).unlink(missing_ok=True)
     used = set()
     for files in role_files.values():
         for rec in files.values():

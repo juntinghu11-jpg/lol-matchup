@@ -794,9 +794,11 @@ def run_main(scenario, n=30):
     try:
         f.save_cache("lolalytics", {f"adc|{c}": row(c) for c in ids})
         f.write_json(f.OUT / "index.json", {"updated": old_iso})
+        f.write_json(f.OUT / "cross-top.json", {})
         code = f.main()
         ix = f.load_json(f.OUT / "index.json", {})
         ix["draft"] = f.load_json(f.OUT / "draft.json", {})
+        ix["files"] = sorted(x.name for x in f.OUT.iterdir())
         return code, calls, ix, old_iso
     finally:
         sys.argv = argv
@@ -808,6 +810,7 @@ def group_main_when_sources_fail():
     """A refused or dead source stops for the run, and old data keeps its old date."""
     code, calls, ix, old = run_main("fine")
     assert code == 0 and calls.count("lola") == 30 and calls.count("team") == 30 and f.iso_time(ix["updated"]) > f.iso_time(old)
+    assert ix["files"] == sorted(["champs.json", "draft.json", "index.json", "items.json", "jungle.json", *(f"{k}-{r}.json" for k in ("lane", "role") for r in f.ROLES)])
     d = unpack(ix["draft"])
     assert d["with"]["adc-support"]["Champ05"] == {"Champ00": [50.0, -500]} and d["vs"]["adc-adc"]["Champ00"]["Champ01"] == [50.0, 500], d["vs"]["adc-adc"]
     code, calls, ix, old = run_main("blocked")

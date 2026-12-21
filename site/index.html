@@ -397,6 +397,8 @@ footer a{color:inherit}
 .dcol.e{border-right:0;border-left:1px solid var(--line)}
 .dct{margin:0;padding:10px 14px;font-size:var(--cap);font-weight:600;color:var(--mute);border-bottom:1px solid var(--line)}
 .dcol.a .dct{color:var(--me)}.dcol.e .dct{color:var(--opp);text-align:right}
+.dct{display:flex;justify-content:space-between;align-items:baseline}
+.twr{font-size:1.35rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .dwrap .slots{flex:1;display:flex;flex-direction:column;min-height:0}
 .dwrap .slot{position:relative;flex:1;min-height:84px;border-bottom:1px solid var(--line)}
 .dwrap .slot:last-child{border-bottom:0}
@@ -663,6 +665,7 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 .gp{background:var(--paper);border:1px solid var(--line);border-radius:4px}
 .gp.me{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
 .gp.none{padding:12px 14px}
+.gp.plain{padding:8px 12px;display:flex;align-items:center;gap:10px}
 .gside{display:none;color:var(--mute);font-size:var(--cap);white-space:nowrap}
 .gp.none p{margin:0}
 .gpb{width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px;background:none;border:0;border-radius:4px;text-align:left}
@@ -748,6 +751,11 @@ dl.about dd{margin:0;color:var(--mute);line-height:1.5}
 .bduo,.blane{margin:8px 0 0;font-size:var(--cap);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .bduo > b,.blane > b{color:var(--mute);font-weight:600;min-width:5em}
 .bsub,.bnote{margin:10px 0 0;font-size:var(--cap);color:var(--mute)}
+.tparts{grid-template-columns:5.2em minmax(0,280px) 3.4em;margin:0 0 4px;font-size:var(--cap)}
+.tparts .num{font-size:var(--cap)}
+.tparts .track{height:10px}
+.tpair{margin:8px 0 0;font-size:var(--cap);display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+.tpair > b{color:var(--mute);font-weight:600;min-width:5em}
 @media(max-width:1250px){
  .btab{grid-template-columns:minmax(0,1fr) auto}
  .brw .bl,.brw .bc{grid-column:1/-1}
@@ -881,19 +889,25 @@ const I18N = {zh: {
   'bot.row': (a, b) => `我方${a} 对 对面${b}`, 'bot.same': '同线', 'bot.cross': '跨线', 'bot.vs': '对', 'bot.noPair': '没有数据',
   'bot.duoMine': '我方配合', 'bot.duoTheirs': '对面配合', 'bot.duoLine': (w, n, d) => `一起 ${w}%（${n} 局），比两人各自胜率推算的 ${d}`,
   'bot.expTip': e => `按两人各自胜率推算 ${e}`, 'bot.noDuo': '双人配合数据还没有或缺这一对，配合没算进去。',
-  'bot.noCross': '跨线对位还没有数据，这两组按 0 算。', 'bot.laneH': '对线 15 分钟（MetaBot）',
+  'bot.noCross': '对位和配合数据还没有，只按英雄强度算。', 'bot.laneH': '对线 15 分钟（MetaBot）',
   'bot.note': '上面都是整局胜率，只有 MetaBot 那两行是对线数据。',
-  'bot.about': '照搬 DraftGap 的算法：胜率换成 Elo 式分数，四个英雄各自的分数，加上四组对位和两组双人配合各自比两人胜率预期多出的分数（每组先补 1000 局预期胜率做平滑），我方减对面，再换回胜率；只算下路四人。双人配合的预期里扣掉了一份平均偏高（两人的胜率各含一份，一起打只该算一份）。颜色另按各项局数估出的 95% 区间判断。',
+  'bot.about': '同“整队胜率”的算法，只算下路四人：四个英雄各自的强度，加上四组对位和两组双人配合比预期多出的部分，我方减对面。颜色按 95% 区间判断。',
   'd.me': '我', 'd.ally': '我方', 'd.enemy': '对面', 'd.meSide': '我', 'd.hover': '预选', 'd.guess': '猜', 'd.posGuessTip': '客户端没给你的位置，先用这个英雄最常打的位置或第一个空位',
   'd.rl.pred': (r, p) => `${r}，${p}%，点一下锁定`, 'd.rl.lock': r => `${r}，已锁定，点一下解锁`, 'd.rl.client': r => `${r}，来自客户端`,
   'd.rl.mine': r => `${r}，我的位置`, 'd.rl.mineTo': (r, p) => `${r}，这个英雄 ${p}% 的对局在这个位置，点一下换成我的位置`, 'd.rl.group': n => `${n} 的位置`,
   'd.clear': '清空', 'd.clearOf': n => `清空 ${n}`,
   'd.emptySlot': (s, r) => `${s}${r}，空，点一下选英雄`, 'd.pickHere': '点这里选', 'd.slotWr': (me, w) => `<i class="swn">${me} </i>${w}%`, 'd.few': '样本不足',
   'd.bans': '禁用', 'd.banOf': n => `禁用 ${n}`, 'd.addBan': '加一个禁用', 'd.banSlot': '禁用', 'd.picking': '正在选：',
-  'd.colChamp': '英雄', 'd.colRoleWr': r => `${r}胜率`, 'd.colAvg': '对这套阵容的预估胜率', 'd.colVsMe': me => `它对 ${me} 的胜率`, 'd.taken': '已选或已禁用',
+  't.h': '整队胜率', 't.known': (a, b) => a === 5 && b === 5 ? '' : `按已知的 ${a} 对 ${b} 算`,
+  't.verdict': l => ({up: '我方阵容占优：', down: '对面阵容占优：', upish: '偏向我方：', downish: '偏向对面：', flat: '看不出哪边占优：我方'})[l],
+  't.tip': (lo, hi) => `我方胜率，95% 区间 ${lo}–${hi}`,
+  't.k.champ': '英雄强度', 't.k.lane': '同线对位', 't.k.cross': '跨线对位', 't.k.duo': '队友配合',
+  't.kTip.champ': '两边英雄各自的胜率差', 't.kTip.lane': '同位置对位比两人各自胜率预期多赢或少赢多少', 't.kTip.cross': '不同位置之间的对位，同样的算法', 't.kTip.duo': '我方每两个人的配合，减去对面的',
+  't.good': '最占便宜', 't.bad': '最吃亏',
+  't.about': '算法来自 DraftGap：每个英雄的胜率换成分数，加上 25 组对位和两边各 10 组队友配合比预期多出的分数，我方减对面，再换回胜率。局数少的组合会往预期值收，收多少按每类组合的真实差异算，每次刷新重新估计。这是只看阵容的估计，不含玩家水平；它假设各组可以直接相加。明确说占优时，95% 区间整段离开 50%；“偏向”是至少八成把握。',
+  'd.colChamp': '英雄', 'd.colRoleWr': r => `${r}胜率`, 'd.colMine': '选它后我方胜率', 'd.colTheirs': '对面拿到它的胜率', 'd.taken': '已选或已禁用',
   'd.noMatch': '没有叫这个名字的英雄。', 'd.searchPh': '搜英雄：中英文名、称号、外号都行', 'd.roleFilter': '按位置筛选',
-  'd.avgNote': '这个英雄自己的胜率，加上它对每个已知对手比预期多赢或少赢的部分。算法照搬 DraftGap：每组对位先补 1000 局预期胜率，局数少的不会冲到前面。没算队友。3/4 表示 4 个已知对手里 3 个有足够的数据。',
-  'd.vsMeNote': me => `从 ${me} 的对位数据反过来算，表示对面选它时它的胜率。`,
+  'd.estNote': '把它放进这个位置后，整队的预估胜率：英雄强度、对每个对手的对位、和每个队友的配合都算上。下面的 5/6 表示和 6 个已知英雄里的 5 个有足够数据。',
   'd.passive': '被动', 'd.noHard': '没有硬控', 'd.noAbilityData': '没有技能数据',
   'd.ccTitle': '对面的控制技能', 'd.ccSub': '冷却秒数从 1 级到满级，没算急速', 'd.softShow': n => `显示减速等软控（${n}）`, 'd.softHide': '只看硬控',
   'd.games': n => `${n} 局`, 'd.noCross': '没有跨位置数据', 'd.noCrossShort': '无跨位置数据', 'd.laneLine': (g, c, x) => `金币 ${g} · 补刀 ${c} · 经验 ${x}`, 'd.noLane': '没有对线数据',
@@ -901,7 +915,6 @@ const I18N = {zh: {
   'd.tblTitle': '逐个对位', 'd.colRole': '位置', 'd.colEnemy': '对手', 'd.colMyWr': me => `${me} 的胜率`,
   'd.colLane': '对线 · 15 分钟', 'd.colOpgg': 'OP.GG',
   'd.tblNote': '胜率取两边页面的平均，同位置和跨位置都一样；只有一边有数时用那一边，减去单边数据普遍偏高的部分，并标“单边”。不到 100 局算样本不足。颜色只在 95% 区间整段离开 50% 时出现。',
-  'd.crossMissing': me => `这次的数据里没有 ${me} 的跨位置对位，只有同位置那一行有数。`,
   'd.noMe': '先在左边点"我"的格子，选你的英雄。', 'd.noRoleData': (me, r) => `${me} 在${r}的对局太少，没有统计。换个位置试试（格子右上角）。`,
   'd.champPage': '英雄页',
   'd.summary': s => {
@@ -1185,9 +1198,9 @@ const I18N = {zh: {
   'g.cannotH': '这份数据判断不了的', 'g.cannot.ward_placement': '插眼的位置好不好', 'g.cannot.skillshot_accuracy': '技能命中',
   'g.cannot.summoner_spells_and_smite': '召唤师技能和惩戒用得好不好', 'g.cannot.pressure_without_kills': '没拿到击杀的压制和牵制', 'g.cannot.shotcalling': '指挥',
   'g.aboutH': '关于这份复盘',
-  'g.about1': '只评这一局：每个人按位置、对位和这局的局势跟参考比。六项各 0 到 100，50 是参考水平，总分是六项按位置加权。',
+  'g.about1': '只评这一局，只给你自己打分：按位置、对位和这局的局势跟参考比。其他人只显示英雄和位置。六项各 0 到 100，50 是参考水平，总分是六项按位置加权。',
   'g.about2': '条上的色带是区间，竖线是分数：整段在中线右边是蓝色，在左边是橙色，跨过中线是灰色斜纹。加分和减分是对总分影响最大的各三项，都来自算分的同一组数字。',
-  'g.about3': '这不是段位或实力排名：不跨局累计，不给十个人排名次。',
+  'g.about3': '这不是段位或实力排名：不跨局累计。',
   'b.title': '盲评', 'b.limit': '这些是你自己打过的对局，你已经知道谁赢了，判断难免受影响。',
   'b.pick': '选一局', 'b.st.new': '未评', 'b.st.part': (n, t) => `答了 ${n}/${t}`, 'b.st.done': '已揭晓', 'b.noGames': '没有可盲评的对局（要 15 分钟以上）。',
   'b.q': '这一路谁打得更好？', 'b.ans.b': '蓝方更好', 'b.ans.r': '红方更好', 'b.ans.close': '差不多', 'b.ans.unknown': '看不出',
@@ -1237,19 +1250,25 @@ const I18N = {zh: {
   'bot.row': (a, b) => `Your ${a} vs their ${b}`, 'bot.same': 'same lane', 'bot.cross': 'cross lane', 'bot.vs': 'vs', 'bot.noPair': 'No data',
   'bot.duoMine': 'Your duo', 'bot.duoTheirs': 'Their duo', 'bot.duoLine': (w, n, d) => `together ${w}% (${n} games), ${d} vs what their own win rates predict`,
   'bot.expTip': e => `predicted from their own win rates: ${e}`, 'bot.noDuo': 'No duo data for this pair yet; synergy is left out.',
-  'bot.noCross': 'No cross-lane data yet; those two pairs count as 0.', 'bot.laneH': 'Lane at 15:00 (MetaBot)',
+  'bot.noCross': 'No pair data yet; only champion strength is counted.', 'bot.laneH': 'Lane at 15:00 (MetaBot)',
   'bot.note': 'These are whole-game win rates; only the MetaBot rows are lane-only.',
-  'bot.about': "Ported from DraftGap: win rates become Elo-style ratings; the four champions' own ratings, plus how far each of the four matchups and the two duos is from what the champions' own win rates expect (each first padded with 1,000 games at that expected rate), yours minus theirs, turned back into a win rate; bot lane champions only. A duo's expected rate leaves out one share of the average lift (each champion's win rate carries one, their games together only one). The colour uses a 95% range estimated from each part's games.",
+  'bot.about': 'The same method as the whole-team estimate, for the four bot lane champions only: their own strength, plus how far the four matchups and the two duos are from expected, yours minus theirs. The colour uses the 95% range.',
   'd.me': 'You', 'd.ally': 'Ally', 'd.enemy': 'Enemy', 'd.meSide': 'You', 'd.hover': 'Hovering', 'd.guess': 'guess', 'd.posGuessTip': 'The client sent no position for you; using this champion\'s main role or the first free one',
   'd.rl.pred': (r, p) => `${r}, ${p}%, click to lock`, 'd.rl.lock': r => `${r}, locked, click to unlock`, 'd.rl.client': r => `${r}, from the client`,
   'd.rl.mine': r => `${r}, my role`, 'd.rl.mineTo': (r, p) => `${r}, ${p}% of this champion's games, click to make it my role`, 'd.rl.group': n => `Roles of ${n}`,
   'd.clear': 'Clear', 'd.clearOf': n => `Clear ${n}`,
   'd.emptySlot': (s, r) => `${s} ${r}, empty, click to pick`, 'd.pickHere': 'Click to pick', 'd.slotWr': (me, w) => `<i class="swn">${me} </i>${w}%`, 'd.few': 'Too few games',
   'd.bans': 'Bans', 'd.banOf': n => `Ban: ${n}`, 'd.addBan': 'Add a ban', 'd.banSlot': 'Ban', 'd.picking': 'Picking: ',
-  'd.colChamp': 'Champion', 'd.colRoleWr': r => `${r} WR`, 'd.colAvg': 'Est. WR vs enemies', 'd.colVsMe': me => `WR vs ${me}`, 'd.taken': 'Picked or banned',
+  't.h': 'Whole team', 't.known': (a, b) => a === 5 && b === 5 ? '' : `from the ${a} vs ${b} known so far`,
+  't.verdict': l => ({up: 'Your draft is favoured:', down: 'Their draft is favoured:', upish: 'Leaning your way:', downish: 'Leaning their way:', flat: 'No clear side: you'})[l],
+  't.tip': (lo, hi) => `Your win rate, 95% range ${lo}–${hi}`,
+  't.k.champ': 'Champions', 't.k.lane': 'Lane matchups', 't.k.cross': 'Cross-lane', 't.k.duo': 'Synergy',
+  't.kTip.champ': 'The two sides\' own win rates compared', 't.kTip.lane': 'How far same-role matchups are from what both champions\' win rates expect', 't.kTip.cross': 'The same for champions in different roles', 't.kTip.duo': 'Every pair of allies on your side, minus theirs',
+  't.good': 'Best for you', 't.bad': 'Worst for you',
+  't.about': 'DraftGap\'s method: each champion\'s win rate becomes a rating; the 25 matchups and each side\'s 10 ally pairs add how far they are from expected; yours minus theirs, turned back into a win rate. Pairs with few games are pulled toward the expected value, by an amount estimated for each kind of pair at every refresh. It looks at the draft only, not at the players, and assumes the parts simply add up. "Favoured" means the 95% range is past 50%; "leaning" means at least 80% likely.',
+  'd.colChamp': 'Champion', 'd.colRoleWr': r => `${r} WR`, 'd.colMine': 'Our WR with it', 'd.colTheirs': 'Their WR with it', 'd.taken': 'Picked or banned',
   'd.noMatch': 'No champion by that name.', 'd.searchPh': 'Search: English or Chinese name, title, nickname', 'd.roleFilter': 'Filter by role',
-  'd.avgNote': 'The champion\'s own win rate, plus how much more or less than expected it wins against each known enemy. DraftGap\'s method: each pair is first padded with 1,000 games at the expected rate, so small samples do not top the list. Allies are not counted. 3/4 means 3 of 4 known enemies have enough data.',
-  'd.vsMeNote': me => `Taken from ${me}'s matchup data, flipped: this champion's win rate if the enemy picks it.`,
+  'd.estNote': 'The whole team\'s estimated win rate with this champion in the slot: champion strength, the matchup with every enemy and the synergy with every ally. 5/6 means 5 of the 6 known champions have enough data with it.',
   'd.passive': 'Passive', 'd.noHard': 'No hard CC', 'd.noAbilityData': 'No ability data',
   'd.ccTitle': 'Enemy crowd control', 'd.ccSub': 'Cooldowns in seconds, rank 1 to max, no haste', 'd.softShow': n => `Show slows etc. (${n})`, 'd.softHide': 'Hard CC only',
   'd.games': n => `${n} games`, 'd.noCross': 'No cross-lane data', 'd.noCrossShort': 'No cross-lane data', 'd.laneLine': (g, c, x) => `Gold ${g} · CS ${c} · XP ${x}`, 'd.noLane': 'No lane data',
@@ -1257,7 +1276,6 @@ const I18N = {zh: {
   'd.tblTitle': 'Each matchup', 'd.colRole': 'Role', 'd.colEnemy': 'Enemy', 'd.colMyWr': me => `${me} WR`,
   'd.colLane': 'Lane @ 15 min', 'd.colOpgg': 'OP.GG',
   'd.tblNote': 'Win rates average both champions\' pages, same lane or not; when only one page has the pair, that page less the lift every one-sided figure carries, marked one-sided. Under 100 games counts as too few. Colour only when the 95% interval clears 50%.',
-  'd.crossMissing': me => `No cross-lane data for ${me} in this refresh; only the same-lane row has numbers.`,
   'd.noMe': 'Pick your champion first: click the "You" slot on the left.', 'd.noRoleData': (me, r) => `Too few ${me} games in ${r}. Try another role (top right of the slot).`,
   'd.champPage': 'Champion page',
   'd.summary': s => {
@@ -1542,9 +1560,9 @@ const I18N = {zh: {
   'g.cannotH': 'What this data cannot judge', 'g.cannot.ward_placement': 'Ward placement quality', 'g.cannot.skillshot_accuracy': 'Skillshot accuracy',
   'g.cannot.summoner_spells_and_smite': 'Summoner spell and smite use', 'g.cannot.pressure_without_kills': 'Pressure and zoning without kills', 'g.cannot.shotcalling': 'Shotcalling',
   'g.aboutH': 'About this review',
-  'g.about1': 'One game only: each player is compared with a reference for the role, the matchup and the state of this game. Six parts from 0 to 100, 50 is the reference; the total is the six parts weighted by role.',
+  'g.about1': 'One game only, and only your own score: you are compared with a reference for the role, the matchup and the state of this game. The others are shown as champion and role. Six parts from 0 to 100, 50 is the reference; the total is the six parts weighted by role.',
   'g.about2': 'The band on a bar is the range and the line is the score: entirely right of the centre line is blue, entirely left is orange, crossing it is grey and hatched. The plus and minus lists are the three biggest effects each way on the total, from the same numbers the score uses.',
-  'g.about3': 'This is not a rank or skill rating: nothing adds up across games and the ten players are not ranked.',
+  'g.about3': 'This is not a rank or skill rating: nothing adds up across games.',
   'b.title': 'Blind review', 'b.limit': 'You played these games and already know who won; that colours your judgement.',
   'b.pick': 'Pick a game', 'b.st.new': 'Not started', 'b.st.part': (n, t) => `${n}/${t} answered`, 'b.st.done': 'Revealed', 'b.noGames': 'No games to review blind (15 minutes or longer).',
   'b.q': 'Who played this lane better?', 'b.ans.b': 'Blue better', 'b.ans.r': 'Red better', 'b.ans.close': 'Close', 'b.ans.unknown': "Can't tell",
@@ -1655,11 +1673,6 @@ function liftOf(rf) {                       // {wr, t: [per game-length bucket]}
   }
   return v;
 }
-function roleLift(r, ix = IX) {             // the same mean from the index, for roles whose file is not loaded
-  let n = 0, w = 0;
-  for (const x of ix?.roles?.[r] || []) if (x[2] > 0) { n += x[2]; w += x[2] * x[1] / 100; }
-  return n > 0 && w > 0 && w < n ? w / n : .5;
-}
 const unlift = (p, base) => p > 0 && p < 1 ? wOf(rOf(p) - rOf(base)) : p;
 function mu(rf, a, b) {
   const ra = rf[a]?.emap.get(b), rb = rf[b]?.emap.get(a);
@@ -1766,13 +1779,13 @@ function makeLoader({get, changed, cfg, timer = setTimeout, clear = clearTimeout
   return {E, start, wait, retry, wake, state, stopped, drop};
 }
 const isObj = d => !!d && typeof d === 'object' && !Array.isArray(d);
-const U = {role: r => `data/role-${r}.json`, lane: r => `data/lane-${r}.json`, cross: r => `data/cross-${r}.json`,
-  jungle: 'data/jungle.json', items: 'data/items.json', index: 'data/index.json', champs: 'data/champs.json', duo: 'data/duo.json'};
+const U = {role: r => `data/role-${r}.json`, lane: r => `data/lane-${r}.json`, 
+  jungle: 'data/jungle.json', items: 'data/items.json', index: 'data/index.json', champs: 'data/champs.json', draft: 'data/draft.json'};
 // what each file is: role, index and champs are required; lane, cross, items and jungle are optional ({} when absent)
 function fileCfg(url) {
   const gc = gameCfg(url);
   if (gc) return gc;
-  const m = /^data\/(role|lane|cross)-(\w+)\.json$/.exec(url), r = m?.[2];
+  const m = /^data\/(role|lane)-(\w+)\.json$/.exec(url), r = m?.[2];
   const need = d => { if (!isObj(d)) throw new Error('bad file'); return d; };
   const opt = put => ({opt: true, keep: d => put(isObj(d) ? d : {})});
   if (m?.[1] === 'role') return {keep: d => {
@@ -1781,10 +1794,9 @@ function fileCfg(url) {
     return RF[r] = d;
   }};
   if (m?.[1] === 'lane') return opt(d => LN[r] = d);
-  if (m?.[1] === 'cross') return opt(d => CX[r] = d);
   if (url === U.jungle) return opt(d => JG = d);
   if (url === U.items) return opt(d => IT = d);
-  if (url === U.duo) return opt(d => DUO = d.v === 1 && isObj(d.adc) && isObj(d.support) ? d : null);
+  if (url === U.draft) return opt(d => PAIRS = readPairs(d));
   return {keep: need};
 }
 const LD = makeLoader({get: u => isGameUrl(u) ? getReview(u) : getJSON(u, 10000), changed: () => optRefresh(), cfg: fileCfg});
@@ -2482,11 +2494,10 @@ const verdictText = (m, a, b) => Tt('verdict', m ? m.cls : '', nm(a), nm(b));
 const HARD = new Set(['stun', 'knockup', 'knockback', 'pull', 'root', 'charm', 'fear', 'taunt', 'suppress', 'sleep', 'silence', 'polymorph', 'berserk']);
 const ROLES = Object.keys(ROLE);
 const MIN_SHOW = 100;     // fewer games than this counts as 样本不足 in the draft table
-const CX = {};            // cross-lane files per role: {me: {enemyRole: [[opp, wr, n]]}}; {} when missing
 // The SHOWN draft: a: allies other than me, by role; e: enemies (r = role set, '' = guessed); b: bans of both teams.
 // prev / mePrev / bp mark overlay entries (previews made here while following). base: the helper's draft while
 // following, else null; ov: the overlay. While following, what is shown is always mergeDraft(base, ov).
-const DR = {role: 'jungle', me: '', meHover: false, mePrev: false, a: {}, e: [], b: [], bp: [], base: null, ov: null, sel: '', tab: '', q: '', fr: '', sort: 'wr', dir: -1, soft: false};
+const DR = {role: 'jungle', me: '', meHover: false, mePrev: false, a: {}, e: [], b: [], bp: [], base: null, ov: null, sel: '', tab: '', q: '', fr: '', sort: '', dir: -1, soft: false};
 const splash = id => `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${encodeURIComponent(id)}_0.jpg`;
 const RN = r => Tt('role.' + r);   // plain text
 
@@ -2521,7 +2532,7 @@ function numPulse(view, app = $('#app')) {
 const nkA = (k, v) => ` data-nk="${esc(k)}" data-nv="${esc(v)}"`;
 const nkS = (k, v, html = esc(v)) => `<span${nkA(k, v)}>${html}</span>`;
 const laneState = r => fileState(U.lane(r));
-const crossState = r => fileState(U.cross(r));
+const pairState = () => fileState(U.draft);
 // #draft/<myRole>/<me or ->/a=Id[.role],…/e=Id[.role],…/b=Id,…  (no role = predicted; unknown tokens are ignored)
 function draftHash() {
   const p = ['draft', DR.role, DR.me || '-'];
@@ -2642,154 +2653,131 @@ function settleAllies(d, share = roleShares) {
   d.a = a;
   return d;
 }
-// champion c playing role R against enemy e playing eRole: both pages averaged, in the same lane or not. One page only
-// (the other role's file still loading, or the pair under 100 games there): that page without the lift, marked one-sided
+/* ---------- draft maths ----------
+   data/draft.json (fetch.py, draft_pairs): every pair of champions as opponents and as teammates, both lolalytics pages
+   averaged. readPairs unpacks it to {vs | with: {'top-jungle': Map(top id -> Map(jungle id -> [win rate 0..1, games, one
+   page only]))}, prior, lift}. null when the file is absent or not in this format. */
+let PAIRS = null;
+function readPairs(d) {
+  if (d?.v !== 1 || !Array.isArray(d.ids) || !isObj(d.vs) || !isObj(d.with) || !isObj(d.prior) || !isObj(d.lift)) return null;
+  const side = g => Object.fromEntries(Object.entries(d[g]).map(([k, rows]) => [k, new Map((Array.isArray(rows) ? rows : []).map(l => {
+    const m = new Map();
+    for (let q = 1; q + 2 < l.length; q += 3) if (l[q + 1] > 0 && l[q + 1] < 10000 && l[q + 2]) m.set(d.ids[l[q]], [l[q + 1] / 10000, Math.abs(l[q + 2]), l[q + 2] < 0]);
+    return [d.ids[l[0]], m];
+  }))]));
+  return {vs: side('vs'), with: side('with'), prior: d.prior, lift: Object.fromEntries(ROLES.map(r => [r, d.lift[r] > 0 && d.lift[r] < 100 ? d.lift[r] / 100 : .5]))};
+}
+const rOf = p => -400 * Math.log10(1 / p - 1);
+const wOf = r => 1 / (1 + Math.pow(10, -r / 400));
+const DG_K = 400 / Math.LN10, DG_PRIOR = 1000;
+// a's win rate against b, or a and b's win rate together: {wr, n, one, prior} (wr null without data)
+function pairOf(kind, a, ra, b, rb, P = PAIRS) {
+  const i = ROLES.indexOf(ra), j = ROLES.indexOf(rb), turn = i > j || (i === j && a > b), k = turn ? `${rb}-${ra}` : `${ra}-${rb}`;
+  const r = turn ? P?.[kind]?.[k]?.get(b)?.get(a) : P?.[kind]?.[k]?.get(a)?.get(b), prior = P?.prior?.[kind]?.[k] > 0 ? P.prior[kind][k] : DG_PRIOR;
+  return r ? {wr: turn && kind === 'vs' ? 1 - r[0] : r[0], n: r[1], one: r[2], prior} : {wr: null, n: 0, one: false, prior};
+}
+// champion c playing role R against enemy e playing eRole. The same lane is read from the role file, which also has rare picks
 function vsFor(c, R, e, eRole) {
   if (!c || !e) return null;
   if (eRole === R) { const m = RF[R] && mu(RF[R], c, e); return m && m.n >= MIN_SHOW ? {...m, src: 'lane', one: !(m.ra && m.rb)} : null; }
-  const p = pairStats(c, R, e, eRole), m = botShow(p.s1, p.s2, true);
-  return m && m.n >= MIN_SHOW ? {...m, src: 'cross'} : null;
+  const p = pairOf('vs', c, R, e, eRole);
+  return p.wr != null && p.n >= MIN_SHOW ? {...shown(p), src: 'cross'} : null;
 }
-// what each page has for the pair, {s1: c's page, s2: e's page (e's wins)}; a lone side has the lift taken out
-function pairStats(c, R, e, eRole, D = {RF, CX}, lift = roleLift) {
-  const same = eRole === R;
-  return fairPair(rowStat(same ? D.RF[R]?.[c]?.emap?.get(e) : findRow(D.CX[R]?.[c]?.[eRole], e)),
-    rowStat(same ? D.RF[R]?.[e]?.emap?.get(c) : findRow(D.CX[eRole]?.[e]?.[R], c)), lift(R), lift(eRole));
+function shown(p) {
+  const [lo, hi] = wilson(p.wr, p.n);
+  return {wr: p.wr * 100, n: p.n, one: p.one, lo, hi, cls: lo > 0.5 ? 'up' : hi < 0.5 ? 'down' : 'flat'};
 }
-function fairPair(s1, s2, base1, base2) {
-  const fix = (s, base) => s && {wins: unlift(s.wins / s.games, base) * s.games, games: s.games};
-  return s1 && s2 ? {s1, s2} : {s1: fix(s1, base1), s2: fix(s2, base2)};
+/* Two teams, complete or not, to a win rate. Ported from DraftGap (MIT, see THIRD_PARTY_NOTICES.md), packages/core/src/
+   draft/analysis.ts @ 87e8bbb, analyzeDraft: win rates become Elo-style ratings r = -400·log10(1/p - 1). A champion counts
+   its own win rate in its role; a pair counts how far its win rate is from what the two champions' own win rates expect;
+   my side's champions and duos and all matchups minus their side's champions and duos, back to a win rate.
+   Three differences:
+   - every rating is taken against the average of the data (see LIFT), so 3 picks against 5 is not a penalty in itself;
+   - a pair is padded with the number of expected games that fits its kind (fit_prior in fetch.py, from about 500 for top
+     against top to 5,000 for top against support), where DraftGap always adds 1,000: 45 pairs add up, and so does noise;
+   - the range: the variance of every term, plus the real spread of the pairs that have no data.
+   team: [{id, r}]. -> {wr, lo, hi, cls, terms: [{k: 'champ' | 'lane' | 'cross' | 'duo', side, a, ra, b, rb, rating, wr, n, one}], sum} */
+function strength(id, r, P = PAIRS, ix = IX) {
+  const x = ix.roles[r]?.find(y => y[0] === id), p = x ? x[1] / 100 : null;
+  return p > 0 && p < 1 ? {rating: rOf(p) - rOf(P?.lift?.[r] ?? .5), wr: p, n: x[2]} : {rating: 0, wr: null, n: 0};
 }
-/* How champion id in role R should do into the known enemies [{id, r}]: its own rating above the role's average plus,
-   for each enemy, how far the pair is from what the two champions' own win rates expect (dgDelta: DraftGap's method,
-   1,000 prior games), so a 60% over 120 games does not top the list. Enemies' own strength is left out: it is the same
-   for every row. Allies are not counted. -> {v: win rate %, got: enemies with enough games} or null */
-function estFor(id, R, enemies, D = {RF, CX}, ix = IX) {
-  const rating = (r, c) => { const x = ix.roles[r]?.find(y => y[0] === c); return x && x[1] > 0 && x[1] < 100 ? rOf(x[1] / 100) : null; };
-  const lift = r => roleLift(r, ix), mine = rating(R, id);
-  if (mine == null) return null;
-  let total = mine - rOf(lift(R)), got = 0;
-  for (const e of enemies) {
-    const p = pairStats(id, R, e.id, e.r, D, lift), d = dgDelta(p.s1, flipStat(p.s2), mine - (rating(e.r, e.id) ?? rOf(lift(e.r))));
-    total += d.rating;
-    if (d.games >= MIN_SHOW) got++;
-  }
-  return {v: 100 * wOf(total), got};
+function pairTerm(k, side, a, b, P, ix) {
+  const duo = k === 'duo', q = pairOf(duo ? 'with' : 'vs', a.id, a.r, b.id, b.r, P), sa = strength(a.id, a.r, P, ix).rating, sb = strength(b.id, b.r, P, ix).rating;
+  const exp = duo ? sa + sb + (rOf(P?.lift?.[a.r] ?? .5) + rOf(P?.lift?.[b.r] ?? .5)) / 2 : sa - sb, e = wOf(exp);
+  const p = (q.n * (q.wr ?? 0) + q.prior * e) / (q.n + q.prior);
+  return {k, side, a: a.id, ra: a.r, b: b.id, rb: b.r, rating: rOf(p) - exp, v: DG_K * DG_K / ((q.n + q.prior) * p * (1 - p)), exp: e, wr: q.wr, n: q.n, one: q.one};
+}
+function champTerm(side, x, P, ix) {
+  const s = strength(x.id, x.r, P, ix);
+  return {k: 'champ', side, a: x.id, ra: x.r, rating: s.rating, v: s.n > 0 ? DG_K * DG_K / (s.n * s.wr * (1 - s.wr)) : 0, wr: s.wr, n: s.n};
+}
+// every term one champion x on `side` (1 mine, -1 theirs) brings to a draft that already has `mine` and `theirs`
+function termsOf(side, x, mine, theirs, P = PAIRS, ix = IX) {
+  const [own, other] = side > 0 ? [mine, theirs] : [theirs, mine];
+  return [champTerm(side, x, P, ix), ...own.map(y => pairTerm('duo', side, y, x, P, ix)),
+    ...other.map(y => pairTerm(y.r === x.r ? 'lane' : 'cross', 1, side > 0 ? x : y, side > 0 ? y : x, P, ix))];
+}
+function teamTerms(mine, theirs, P = PAIRS, ix = IX) {
+  const out = [];
+  mine.forEach((x, i) => out.push(...termsOf(1, x, mine.slice(0, i), [], P, ix)));
+  theirs.forEach((x, i) => out.push(...termsOf(-1, x, mine, theirs.slice(0, i), P, ix)));
+  return out;
+}
+const sumTerms = ts => ts.reduce((t, x) => t + x.side * x.rating, 0);
+function teamCalc(mine, theirs, P = PAIRS, ix = IX) {
+  const terms = teamTerms(mine, theirs, P, ix), sum = sumTerms(terms), sd = Math.sqrt(terms.reduce((t, x) => t + x.v, 0));
+  const lo = wOf(sum - 1.96 * sd), hi = wOf(sum + 1.96 * sd);
+  return {terms, sum, wr: wOf(sum), lo, hi, cls: lo > 0.5 ? 'up' : hi < 0.5 ? 'down' : 'flat', sure: sd > 0 ? normCdf(Math.abs(sum) / sd) : .5};
+}
+// standard normal distribution function (Abramowitz and Stegun 26.2.17, error under 1e-7), x >= 0
+function normCdf(x) {
+  const t = 1 / (1 + .2316419 * x), d = Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+  return 1 - d * t * (.31938153 + t * (-.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+}
+// how a team total is worded: clear when the 95% range is past 50%, leaning when one side is at least 80% likely to be ahead
+const leanOf = c => c.cls !== 'flat' ? c.cls : c.sure >= .8 ? (c.sum > 0 ? 'upish' : 'downish') : 'flat';
+const leanCls = l => l === 'upish' ? 'up' : l === 'downish' ? 'down' : l;
+// a rating as win-rate points around 50%
+const pts = r => (wOf(r) - .5) * 100;
+// both teams as they are shown, champions with their roles (a slot can be left out)
+function teams(er = enemyRoles(), skip = '') {
+  const mine = ROLES.filter(r => skip !== 'a.' + r).map(r => ({r, id: r === DR.role ? DR.me : DR.a[r]?.id})).filter(x => x.id);
+  return {mine, theirs: ROLES.filter(r => skip !== 'e.' + r && er[r]).map(r => ({r, id: er[r].id}))};
 }
 
-/* ---------- bot lane 2v2 ----------
-   Combination ported from DraftGap (MIT, see THIRD_PARTY_NOTICES.md), packages/core/src/draft/analysis.ts @ 87e8bbb:
-   analyzeDraft L46-53, analyzeChampion L135-149, analyzeDuos L191-229, analyzeMatchups L288-336, and
-   rating/ratings.ts L1-8. Win rates become Elo-style ratings r = -400·log10(1/p - 1). Total = my two champions'
-   ratings + my duo's delta + the four matchup deltas - their two champions' ratings - their duo's delta, back to a win
-   rate. A matchup delta: wins = (my wins + their losses) / 2, games = (my games + their games) / 2 (a missing side counts
-   as 0), plus PRIOR games at the win rate the two champions' ratings expect, as a rating minus that expected rating. A
-   duo delta: both pages' stats averaged the same way, the expected rating is the sum of the two ratings. One
-   difference: DraftGap shrinks each champion's patch win rate toward its 30-day win rate; there is one data set here,
-   so a champion's rating is its own role win rate. Another: both ratings of a duo carry lolalytics' lift (see LIFT) but
-   their games together carry it once, so one lift is taken off the duo's expected rating (inp.lift); in the total the
-   two duos' lifts cancel, but each duo's own line would read about 0.8 points too low. The 95% range around the total is not DraftGap's: it adds the
-   binomial variance of every term (delta method on the rating scale) and only decides the colour. */
-const DG_PRIOR = 1000;          // DraftGap's default risk level "medium" (risk-level.ts priorGamesByRiskLevel)
-const DG_K = 400 / Math.LN10;
-const rOf = p => -400 * Math.log10(1 / p - 1);
-const wOf = r => 1 / (1 + Math.pow(10, -r / 400));
-const flipStat = s => s && s.games > 0 ? {wins: s.games - s.wins, games: s.games} : null;   // their wins -> my wins
-const dgStat = s => s && s.games > 0 ? s : {wins: 0, games: 0};
-// one matchup or duo term: s1, s2 = {wins, games} from each champion's own page (null when absent); exp = expected rating
-function dgDelta(s1, s2, exp, prior = DG_PRIOR) {
-  const a = dgStat(s1), b = dgStat(s2);
-  const wins = (a.wins + b.wins) / 2, games = (a.games + b.games) / 2;
-  const p = (wins + prior * wOf(exp)) / (games + prior);
-  return {rating: rOf(p) - exp, p, n: games + prior, games};
-}
-// inp: {lift (mean win rate of the data, default 0.5), champs: [{side: 1 | -1, wr, n}], matchups: [{wa, wb, s1, s2}], duos: [{side, wa, wb, s1, s2}]}; wr in 0..1 or
-// null (= 0.5, as DraftGap does for a champion without games). matchups are always from my side: s1 = my champion's
-// stats against theirs, s2 = their champion's stats against mine (its losses are my wins).
-function dgCombine(inp, prior = DG_PRIOR) {
-  const w = x => x == null || !(x > 0 && x < 1) ? 0.5 : x;
-  let total = 0, v = 0;
-  const term = (n, p) => n > 0 ? DG_K * DG_K / (n * p * (1 - p)) : 0;
-  for (const c of inp.champs) { const p = w(c.wr); total += c.side * rOf(p); v += term(c.n, p); }
-  const mus = inp.matchups.map(m => {
-    const d = dgDelta(m.s1, flipStat(m.s2), rOf(w(m.wa)) - rOf(w(m.wb)), prior);
-    total += d.rating; v += term(d.n, d.p);
-    return d;
-  });
-  const duos = inp.duos.map(m => {
-    const d = dgDelta(m.s1, m.s2, rOf(w(m.wa)) + rOf(w(m.wb)) - rOf(w(inp.lift)), prior);
-    total += m.side * d.rating; v += term(d.n, d.p);
-    return d;
-  });
-  const sd = Math.sqrt(v), lo = wOf(total - 1.96 * sd), hi = wOf(total + 1.96 * sd);
-  return {rating: total, wr: wOf(total), lo, hi, cls: lo > 0.5 ? 'up' : hi < 0.5 ? 'down' : 'flat', mus, duos};
-}
 const botFirst = role => role === 'adc' || role === 'support';
 // how a bot champion is known: '' locked, 'hover', 'pred' (role predicted), 'hover pred'
 const botHow = x => [x?.hover && 'hover', x?.guess && 'pred'].filter(Boolean).join(' ');
-let DUO = null;                 // data/duo.json once loaded and valid; null when absent
-const rowStat = r => r ? {wins: r[0] / 100 * r[1], games: r[1]} : null;
-// cross and duo rows are [id, wr, n]
-const findRow = (list, id) => { const r = Array.isArray(list) ? list.find(x => x[0] === id) : null; return r ? [r[1], r[2]] : null; };
-// every input for the four bot champions: ids = {aA, aS, eA, eS}
-function botInputs(ids, D = {RF, CX, DUO}) {
-  const {aA, aS, eA, eS} = ids, RA = D.RF.adc || {}, RS = D.RF.support || {};
-  const champ = (R, id) => R[id] ? {wr: R[id].wr / 100, n: R[id].n} : {wr: null, n: 0};
-  const cA = champ(RA, aA), cS = champ(RS, aS), dA = champ(RA, eA), dS = champ(RS, eS);
-  const base = {adc: liftOf(RA).wr, support: liftOf(RS).wr}, stats = (a, ra, b, rb) => pairStats(a, ra, b, rb, D, r => base[r]);
-  const pairs = [
-    {k: 'aa', a: aA, b: eA, ra: 'adc', rb: 'adc', lane: true, wa: cA.wr, wb: dA.wr, ...stats(aA, 'adc', eA, 'adc')},
-    {k: 'as', a: aA, b: eS, ra: 'adc', rb: 'support', lane: false, wa: cA.wr, wb: dS.wr, ...stats(aA, 'adc', eS, 'support')},
-    {k: 'sa', a: aS, b: eA, ra: 'support', rb: 'adc', lane: false, wa: cS.wr, wb: dA.wr, ...stats(aS, 'support', eA, 'adc')},
-    {k: 'ss', a: aS, b: eS, ra: 'support', rb: 'support', lane: true, wa: cS.wr, wb: dS.wr, ...stats(aS, 'support', eS, 'support')}];
-  const duo = (side, adc, sup, wa, wb) => ({side, adc, sup, wa, wb,
-    s1: rowStat(findRow(D.DUO?.adc?.[adc], sup)), s2: rowStat(findRow(D.DUO?.support?.[sup], adc))});
-  const duos = [duo(1, aA, aS, cA.wr, cS.wr), duo(-1, eA, eS, dA.wr, dS.wr)];
-  return {lift: wOf((rOf(base.adc) + rOf(base.support)) / 2), champs: [{side: 1, ...cA}, {side: 1, ...cS}, {side: -1, ...dA}, {side: -1, ...dS}], matchups: pairs, duos,
-    noDuo: !D.DUO, noCross: pairs.filter(p => !p.lane).every(p => !p.s1 && !p.s2), noChamp: [cA, cS, dA, dS].some(c => c.wr == null)};
-}
-// what a row shows: the sides that exist, averaged (as the rest of the page does), with its Wilson range
-function botShow(s1, s2, flip) {
-  const parts = [s1 && {wr: s1.wins / s1.games, n: s1.games}, s2 && {wr: flip ? 1 - s2.wins / s2.games : s2.wins / s2.games, n: s2.games}].filter(Boolean);
-  if (!parts.length) return null;
-  const wr = parts.reduce((s, x) => s + x.wr, 0) / parts.length, n = parts.reduce((s, x) => s + x.n, 0) / parts.length;
-  const [lo, hi] = wilson(wr, n);
-  return {wr: wr * 100, n, lo, hi, cls: lo > 0.5 ? 'up' : hi < 0.5 ? 'down' : 'flat', one: parts.length < 2};
-}
 function botHTML(er) {
   const a = {adc: slotAt('a.adc', er), support: slotAt('a.support', er)}, e = {adc: er.adc, support: er.support};
   if (!a.adc || !a.support || !e.adc || !e.support) return '';
-  ['adc', 'support'].forEach(r => { wantRole(r); LD.start(U.cross(r)); });
-  LD.start(U.duo);
-  const ids = {aA: a.adc.id, aS: a.support.id, eA: e.adc.id, eS: e.support.id};
+  ['adc', 'support'].forEach(r => LD.start(U.lane(r)));
+  LD.start(U.draft);
+  const mine = ['adc', 'support'].map(r => ({id: a[r].id, r})), theirs = ['adc', 'support'].map(r => ({id: e[r].id, r}));
   const who = (x, r) => `${esc(nm(x.id))}${botHow(x) ? `<small class="m">${botHow(x).split(' ').map(h => T(h === 'hover' ? 'd.hover' : 'bot.pred')).join(' · ')}</small>` : ''}`;
   const head = `<h2 id="bot2h">${T('bot.h')}<span>${T('bot.sides', H(who(a.adc) + ' + ' + who(a.support)), H(who(e.adc) + ' + ' + who(e.support)))}</span></h2>`;
-  if (fileState(U.role('adc')) !== 'ok' || fileState(U.role('support')) !== 'ok')
-    return `<section class="dblk bot2" aria-labelledby="bot2h">${head}<p class="m">${T('opt.loading')}</p></section>`;
-  const inp = botInputs(ids), res = dgCombine(inp);
-  const w = res.wr * 100;
+  if (pairState() === 'loading') return `<section class="dblk bot2" aria-labelledby="bot2h">${head}<p class="m">${T('opt.loading')}</p></section>`;
+  const res = teamCalc(mine, theirs), w = res.wr * 100;
   const verdict = `<p class="bverd" title="${esc(Tt('ci', pct(res.lo), pct(res.hi)))}"><span class="${res.cls}">${T('bot.verdict', res.cls)}</span> <b class="${res.cls}"${nkA('bot|v', w.toFixed(1))}>${w.toFixed(1)}%</b>${miniBar(res)}</p>`;
-  const rows = inp.matchups.map(p => {
-    const s = botShow(p.s1, p.s2, true);
-    const fig = s && s.n >= MIN_SHOW ? `<b class="${s.cls}" title="${esc(Tt('ci', pct(s.lo), pct(s.hi)) + (s.one ? ' · ' + Tt('d.oneSide') : ''))}"${nkA('bot|p|' + p.k, s.wr.toFixed(1))}>${s.wr.toFixed(1)}%</b>${miniBar(s)}`
-      : `<span class="m">${T(s ? 'd.few' : 'bot.noPair')}</span>`;
-    return `<div class="brw"><span class="bl">${T('bot.row', RN(p.ra), RN(p.rb))}<i class="xs">${T(p.lane ? 'bot.same' : 'bot.cross')}</i></span>
+  const rows = ROLES.slice(3).flatMap(ra => ROLES.slice(3).map(rb => res.terms.find(t => (t.k === 'lane' || t.k === 'cross') && t.ra === ra && t.rb === rb))).map(p => {
+    const s = p.wr != null && p.n >= MIN_SHOW ? shown(p) : null;
+    const fig = s ? `<b class="${s.cls}" title="${esc(Tt('ci', pct(s.lo), pct(s.hi)) + (s.one ? ' · ' + Tt('d.oneSide') : ''))}"${nkA(`bot|p|${p.ra}|${p.rb}`, s.wr.toFixed(1))}>${s.wr.toFixed(1)}%</b>${miniBar(s)}`
+      : `<span class="m">${T('bot.noPair')}</span>`;
+    return `<div class="brw"><span class="bl">${T('bot.row', RN(p.ra), RN(p.rb))}<i class="xs">${T(p.k === 'lane' ? 'bot.same' : 'bot.cross')}</i></span>
       <span class="bc"><img src="${icon(p.a)}" alt="" width="24" height="24">${esc(nm(p.a))} <span class="m">${T('bot.vs')}</span> <img src="${icon(p.b)}" alt="" width="24" height="24">${esc(nm(p.b))}</span>
       <span class="bw">${fig}</span><span class="bn m">${s ? T('d.games', num(s.n)) : ''}</span></div>`;
   }).join('');
   const notes = [];
   const duoLine = d => {
-    const s = botShow(d.s1, d.s2, false);
-    if (!s) return '';
-    const expR = rOf(d.wa == null ? 0.5 : d.wa) + rOf(d.wb == null ? 0.5 : d.wb) - rOf(inp.lift), exp = wOf(expR), diff = (wOf(rOf(s.wr / 100) - expR) - 0.5) * 100;
-    const good = d.side > 0 ? 'up' : 'down', bad = d.side > 0 ? 'down' : 'up';
-    const cls = s.lo > exp ? good : s.hi < exp ? bad : 'flat';
-    return `<p class="bduo"><b>${T(d.side > 0 ? 'bot.duoMine' : 'bot.duoTheirs')}</b> <span>${esc(nm(d.adc))} + ${esc(nm(d.sup))}</span>
-      <span title="${esc(Tt('ci', pct(s.lo), pct(s.hi)) + ' · ' + Tt('bot.expTip', pct(exp)))}">${T('bot.duoLine', H(nkS('bot|d|' + d.side, s.wr.toFixed(1))), num(s.n), H(`<b class="${cls}"${nkA('bot|dd|' + d.side, signed(diff))}>${signed(diff)}</b>`))}</span></p>`;
+    if (d.wr == null) return '';
+    const [lo, hi] = wilson(d.wr, d.n), diff = pts(rOf(d.wr) - rOf(d.exp)), good = d.side > 0 ? 'up' : 'down', bad = d.side > 0 ? 'down' : 'up';
+    const cls = lo > d.exp ? good : hi < d.exp ? bad : 'flat';
+    return `<p class="bduo"><b>${T(d.side > 0 ? 'bot.duoMine' : 'bot.duoTheirs')}</b> <span>${esc(nm(d.a))} + ${esc(nm(d.b))}</span>
+      <span title="${esc(Tt('ci', pct(lo), pct(hi)) + ' · ' + Tt('bot.expTip', pct(d.exp)))}">${T('bot.duoLine', H(nkS('bot|d|' + d.side, (d.wr * 100).toFixed(1))), num(d.n), H(`<b class="${cls}"${nkA('bot|dd|' + d.side, signed(diff))}>${signed(diff)}</b>`))}</span></p>`;
   };
-  const duos = inp.duos.map(duoLine).filter(Boolean);
+  const duos = res.terms.filter(t => t.k === 'duo').sort((x, y) => y.side - x.side).map(duoLine).filter(Boolean);
   if (duos.length < 2) notes.push(T('bot.noDuo'));
-  if (inp.noCross) notes.push(T('bot.noCross'));
+  if (!PAIRS) notes.push(T('bot.noCross'));
   const lane = ['adc', 'support'].map(r => {
     const x = a[r].id, y = e[r].id, l = laneFor(r, x, y);
     if (!l || l.n < LANE_MIN) return '';
@@ -2799,6 +2787,31 @@ function botHTML(er) {
   return `<section class="dblk bot2" aria-labelledby="bot2h">${head}${verdict}<div class="btab">${rows}</div>
     ${duos.join('')}${lane.length ? `<div class="blanes"><p class="bsub">${T('bot.laneH')}</p>${lane.join('')}</div>` : ''}
     <p class="bnote">${[T('bot.note'), ...notes].join(' ')}</p></section>`;
+}
+/* ---------- whole team ---------- */
+const TEAM_KINDS = ['champ', 'lane', 'cross', 'duo'];
+function teamHTML(er) {
+  const {mine, theirs} = teams(er);
+  if (!mine.length || !theirs.length) return '';
+  const head = `<h2 id="teamh">${T('t.h')}<span>${T('t.known', mine.length, theirs.length)}</span></h2>`;
+  if (pairState() === 'loading') return `<section class="dblk team" aria-labelledby="teamh">${head}<p class="m">${T('opt.loading')}</p></section>`;
+  const c = teamCalc(mine, theirs), lean = leanOf(c), cls = leanCls(lean), w = (c.wr * 100).toFixed(1);
+  const verdict = `<p class="bverd" title="${esc(Tt('t.tip', pct(c.lo), pct(c.hi)))}"><span class="${cls}">${T('t.verdict', lean)}</span> <b class="${cls}"${nkA('team|v', w)}>${w}%</b>${miniBar(c)}</p>`;
+  const kinds = TEAM_KINDS.map(k => ({k, v: pts(sumTerms(c.terms.filter(t => t.k === k)))}));
+  const max = Math.max(4, ...kinds.map(x => Math.abs(x.v)));
+  const parts = kinds.map(({k, v}) => {
+    const d = +v.toFixed(1), kc = d > 0 ? 'up' : d < 0 ? 'down' : 'flat', bw = Math.min(50, Math.abs(d) / max * 50);
+    return `<dt title="${esc(Tt('t.kTip.' + k))}">${T('t.k.' + k)}</dt><dd><div class="track"><i class="${kc}" style="${d >= 0 ? 'left:50%' : `left:${50 - bw}%`};width:${bw}%"></i></div></dd><dd class="num ${kc}"${nkA('team|' + k, sgn(d, 1))}>${sgn(d, 1)}</dd>`;
+  }).join('');
+  // the pairs that move the total most, each side's own view: a duo of theirs that clicks is bad for me
+  const pairs = c.terms.filter(t => t.k !== 'champ' && t.wr != null).map(t => ({t, d: pts(t.side * t.rating)}));
+  const name = t => t.k === 'duo' ? `${esc(nm(t.a))} + ${esc(nm(t.b))}` : `${esc(nm(t.a))} ${T('bot.vs')} ${esc(nm(t.b))}`;
+  const list = (sign, key) => {
+    const l = pairs.filter(x => x.d * sign >= .3).sort((x, y) => (y.d - x.d) * sign).slice(0, 3);
+    return l.length ? `<p class="tpair"><b>${T(key)}</b> ${l.map(({t, d}) => `<span class="nw" title="${esc(Tt(t.k === 'duo' ? (t.side > 0 ? 'bot.duoMine' : 'bot.duoTheirs') : 't.k.' + t.k) + ' · ' + pct(t.wr) + ' · ' + Tt('d.games', num(t.n)))}">${name(t)} <b class="${sign > 0 ? 'up' : 'down'}">${sgn(d, 1)}</b></span>`).join('')}</p>` : '';
+  };
+  ABOUT.push([T('t.h'), T('t.about')]);
+  return `<section class="dblk team" aria-labelledby="teamh">${head}${verdict}<dl class="lb tparts">${parts}</dl>${list(1, 't.good')}${list(-1, 't.bad')}${PAIRS ? '' : `<p class="bnote">${T('bot.noCross')}</p>`}</section>`;
 }
 const taken = () => new Set([DR.me, ...Object.values(DR.a).map(x => x.id), ...DR.e.map(x => x.id), ...DR.b].filter(Boolean));
 function selKey() {
@@ -2878,7 +2891,7 @@ function roleIcons(k, x) {
 function slotHTML(k, er, sel) {
   const [s, r] = k.split('.'), x = slotAt(k, er), mine = s === 'a' && r === DR.role;
   const vs = s === 'e' && x && DR.me ? vsFor(DR.me, DR.role, x.id, r) : null;
-  const wr = s === 'e' && x && DR.me ? (vs ? `<span class="swr ${vs.cls}" title="${esc(Tt('ci', pct(vs.lo), pct(vs.hi)) + ' · ' + Tt('d.games', num(vs.n)) + (vs.one ? ' · ' + Tt('d.oneSide') : ''))}">${T('d.slotWr', nm(DR.me), H(nkS('wr|' + x.id, vs.wr.toFixed(1))))}</span>` : `<span class="swr">${T(r !== DR.role && !CX[DR.role]?.[DR.me] ? (crossState(DR.role) === 'ok' ? 'd.noCrossShort' : crossState(DR.role) === 'fail' ? (LD.stopped(U.cross(DR.role)) ? 'opt.stoppedShort' : 'opt.failShort') : 'opt.loading') : 'd.few')}</span>`) : '';
+  const wr = s === 'e' && x && DR.me ? (vs ? `<span class="swr ${vs.cls}" title="${esc(Tt('ci', pct(vs.lo), pct(vs.hi)) + ' · ' + Tt('d.games', num(vs.n)) + (vs.one ? ' · ' + Tt('d.oneSide') : ''))}">${T('d.slotWr', nm(DR.me), H(nkS('wr|' + x.id, vs.wr.toFixed(1))))}</span>` : `<span class="swr">${T(r !== DR.role && !PAIRS ? (pairState() === 'ok' ? 'd.noCrossShort' : pairState() === 'fail' ? (LD.stopped(U.draft) ? 'opt.stoppedShort' : 'opt.failShort') : 'opt.loading') : 'd.few')}</span>`) : '';
   const label = x ? `${nm(x.id)}${LANG === 'zh' ? ' ' + zh(x.id) : ''} · ${RN(r)}${x.hover ? ' · ' + Tt('d.hover') : ''}${x.prev ? ' · ' + Tt('d.prev') : ''}` : Tt('d.emptySlot', Tt(s === 'a' ? 'd.ally' : 'd.enemy'), RN(r));
   const icons = roleIcons(k, x);
   return `<div class="slot ${s}${k === sel ? ' sel' : ''}${x ? ' full' : ''}${x?.hover ? ' hover' : ''}${mine ? ' mine' : ''}${icons ? ' hasr' : ''}"${x ? ` data-cid="${esc(x.id)}"` : ''}>
@@ -2910,30 +2923,34 @@ function selBar(k, er) {
 /* 选英雄: DraftGap-style table for the selected slot */
 function pickRows() {
   const k = selKey(), side = k[0], LR = pickRole(), R = slotRole(), er = enemyRoles(), used = taken();
-  const enemies = ROLES.filter(r => er[r]).map(r => ({id: er[r].id, r}));
-  const third = side === 'e' ? (DR.me ? 'me' : '') : enemies.length ? 'avg' : '';
+  // which slot the champion would fill: mine or an ally's, an enemy's; a ban is judged as an enemy pick in that role
+  const foe = side !== 'a', cur = side === 'b' ? 'e.' + LR : k, seat = side === 'b' ? LR : R, {mine, theirs} = teams(er, cur);
+  const third = (mine.length || theirs.length) && pairState() !== 'loading' && !(side === 'b' && er[LR]);
+  const rest = third ? sumTerms(teamTerms(mine, theirs)) : 0, others = mine.length + theirs.length;
   const ids = DR.q.trim() ? pkMatch(DR.q).sort((p, q) => p.s - q.s || pickRate(LR, q.id) - pickRate(LR, p.id)).map(x => x.id) : IX.roles[LR].map(x => x[0]);
   const rows = ids.map(id => {
     const rr = roleRow(R, id);
     let v = null, cov = '';
-    if (third === 'avg') {
-      const est = estFor(id, R, enemies);
-      if (est) { v = est.v; cov = `${est.got}/${enemies.length}`; }
-    } else if (third === 'me') { const m = vsFor(DR.me, DR.role, id, R); v = m ? 100 - m.wr : null; }
+    if (third && strength(id, seat).wr != null) {
+      const ts = termsOf(foe ? -1 : 1, {id, r: seat}, mine, theirs), t = rest + sumTerms(ts);
+      v = 100 * wOf(foe ? -t : t);
+      cov = `${ts.filter(x => x.k !== 'champ' && x.wr != null).length}/${others}`;
+    }
     return {id, wr: rr ? rr[1] : null, n: rr ? rr[2] : 0, v, cov, off: used.has(id)};
   });
-  const key = {nm: x => nm(x.id), wr: x => x.wr, v: x => x.v}[DR.sort] || (x => x.wr);
+  const by = DR.sort && (DR.sort !== 'v' || third) ? DR.sort : third ? 'v' : 'wr';   // until a header is clicked: the best estimate there is
+  const key = {nm: x => nm(x.id), wr: x => x.wr, v: x => x.v}[by];
   if (!DR.q.trim()) rows.sort((p, q) => {
     const a = key(p), b = key(q);
     if (a == null || b == null) return (a == null) - (b == null);
     return (typeof a === 'string' ? a.localeCompare(b) : a - b) * DR.dir;
   });
-  const th = (s, label, cls = '', tip = '') => `<button type="button" class="th ${cls}" data-dsort="${s}" aria-pressed="${DR.sort === s}"${tip ? ` title="${esc(tip)}"` : ''}><span>${label}</span>${DR.sort === s ? svg(DR.dir < 0 ? 'down' : 'upc') : ''}${tip ? `<span class="sr"> (${esc(tip)})</span>` : ''}</button>`;
-  const head = `<div class="ptr ph">${th('nm', T('d.colChamp'))}${th('wr', T('d.colRoleWr', RN(R)), 'r')}${third ? th('v', third === 'avg' ? T('d.colAvg') : T('d.colVsMe', nm(DR.me)), 'r', third === 'avg' ? Tt('d.avgNote') : Tt('d.vsMeNote', nm(DR.me))) : ''}</div>`;
+  const th = (s, label, cls = '', tip = '') => `<button type="button" class="th ${cls}" data-dsort="${s}" aria-pressed="${by === s}"${tip ? ` title="${esc(tip)}"` : ''}><span>${label}</span>${by === s ? svg(DR.dir < 0 ? 'down' : 'upc') : ''}${tip ? `<span class="sr"> (${esc(tip)})</span>` : ''}</button>`;
+  const head = `<div class="ptr ph">${th('nm', T('d.colChamp'))}${th('wr', T('d.colRoleWr', RN(R)), 'r')}${third ? th('v', T(foe ? 'd.colTheirs' : 'd.colMine'), 'r', Tt('d.estNote')) : ''}</div>`;
   const body = rows.length ? rows.map(x => `<button type="button" class="ptr${x.off ? ' off' : ''}" data-dpick="${esc(x.id)}"${x.off ? ' disabled' : ''} title="${esc(nm(x.id) + (LANG === 'zh' ? ' ' + zh(x.id) : ''))}${x.off ? ' · ' + esc(Tt('d.taken')) : ''}">
       <span class="pc"><img src="${icon(x.id)}" alt="" loading="lazy" width="36" height="36"><span><b>${esc(nm(x.id))}</b>${LANG === 'zh' && zh(x.id) ? `<small>${esc(zh(x.id))}</small>` : ''}</span></span>
       <span class="r num"${x.n ? ` title="${esc(Tt('d.games', num(x.n)))}"` : ''}>${x.wr != null ? x.wr.toFixed(1) + '%' : '<span class="m">—</span>'}</span>
-      ${third ? `<span class="r num">${x.v != null ? x.v.toFixed(1) + '%' : '<span class="m">' + T('d.few') + '</span>'}${third === 'avg' ? `<small>${x.cov}</small>` : ''}</span>` : ''}</button>`).join('')
+      ${third ? `<span class="r num">${x.v != null ? x.v.toFixed(1) + '%' : '<span class="m">' + T('d.few') + '</span>'}<small>${x.cov}</small></span>` : ''}</button>`).join('')
     : `<p class="m pnone">${T('d.noMatch')}</p>`;
   const diff = LR !== R ? `<p class="m pdiff">${T(side === 'b' ? 'd.frDiffBan' : 'd.frDiff', RN(LR), RN(R))}</p>` : '';
   return `${diff}<div class="ptab${third ? ' t3' : ''}" role="listbox" aria-label="${esc(Tt('d.pickTab'))}" data-for="${esc(pickTarget())}">${head}${body}</div>`;
@@ -2975,12 +2992,11 @@ function ccHTML(er) {
 }
 function tableHTML(er) {
   const r = DR.role, me = DR.me, rf = RF[r];
-  const crossMissing = !CX[r]?.[me];
   const rows = ROLES.filter(x => er[x]).map(eR => {
     const x = er[eR], m = vsFor(me, r, x.id, eR), direct = eR === r;
     const wtip = m ? `${Tt('ci', pct(m.lo), pct(m.hi))} · ${Tt('d.games', num(m.n))}${m.one ? ' · ' + Tt('d.oneSide') : ''}` : '';
     const wr = m ? `<b class="${m.cls}" title="${esc(wtip)}"${nkA('twr|' + x.id, m.wr.toFixed(1))}>${m.wr.toFixed(1)}%</b><span class="sr"> (${esc(wtip)})</span>${miniBar(m)}`
-      : `<span class="m">${direct || !crossMissing ? T('d.few') : crossState(r) === 'ok' ? T('d.noCross') : crossState(r) === 'fail' ? optFail(U.cross(r)) : T('opt.loading')}</span>`;
+      : `<span class="m">${direct || PAIRS ? T('d.few') : pairState() === 'ok' ? T('d.noCross') : pairState() === 'fail' ? optFail(U.draft) : T('opt.loading')}</span>`;
     let lane = '<span class="m">—</span>', op = '<span class="m">—</span>', link = '';
     if (direct) {
       const l = laneFor(r, me, x.id);
@@ -2996,7 +3012,7 @@ function tableHTML(er) {
       <span class="mw">${wr}</span><span class="ml">${lane}</span><span class="mo">${op}</span><span class="mk">${link}</span></div>`;
   });
   if (!rows.length) return '';
-  ABOUT.push([T('d.tblTitle'), T('d.tblNote') + (crossMissing && crossState(r) === 'ok' ? ' ' + T('d.crossMissing', nm(me)) : '')]);
+  ABOUT.push([T('d.tblTitle'), T('d.tblNote')]);
   return `<section class="dblk"><h2>${T('d.tblTitle')}</h2>
     <div class="mtab"><div class="mtr mh"><span>${T('d.colRole')}</span><span>${T('d.colEnemy')}</span><span>${T('d.colMyWr', nm(me))}</span><span>${T('d.colLane')}</span><span class="mo">${T('d.colOpgg')}</span><span></span></div>${rows.join('')}</div></section>`;
 }
@@ -3014,7 +3030,7 @@ function anaHTML(er) {
   const build = buildLine(rf, me);
   return `<div class="dhead"><img src="${icon(me)}" alt="" class="a"><div><h2 tabindex="-1" id="dh">${esc(nm(me))}${LANG === 'zh' && zh(me) ? `<small>${esc(zh(me))}</small>` : ''}</h2>
       <div class="sub">${esc(RN(r))}${DR.meHover ? ' · ' + T('d.hover') : ''} · <a href="#${r}-${esc(me)}">${T('d.champPage')}</a></div></div><p class="dsum"${nkA('sum', sum)}>${esc(sum)}</p></div>
-    ${botFirst(r) ? botHTML(er) : ''}${ccHTML(er)}${tableHTML(er)}${botFirst(r) ? '' : botHTML(er)}
+    ${teamHTML(er)}${botFirst(r) ? botHTML(er) : ''}${ccHTML(er)}${tableHTML(er)}${botFirst(r) ? '' : botHTML(er)}
     <section class="dblk dmore"><p><b>${T('q3.q')}</b><span>${say.html}</span></p><p><b>${T('q6.q')}</b><span>${build || `<span class="m">${T('q6.none')}</span>`}</span></p></section>
     <div class="dabout">${aboutDet()}</div>`;
 }
@@ -3029,9 +3045,7 @@ function renderDraft() {
   // review override, like ?open=: ?tab=pick&sel=e.adc&q=… opens the 选英雄 tab once (used for screenshots)
   if (!LV.devTab) { LV.devTab = true; if (QS.get('tab') === 'pick') { DR.tab = 'pick'; DR.sel = QS.get('sel') || ''; DR.q = QS.get('q') || ''; } }
   const sr = slotRole();
-  wantRole(DR.role); LD.start(U.role(sr)); LD.start(U.items);
-  // a cross-lane pair is averaged over both champions' pages, so each enemy's role file is needed too
-  new Set([DR.role, sr, ...Object.keys(enemyRoles())]).forEach(r => LD.start(U.cross(r)));
+  wantRole(DR.role); LD.start(U.role(sr)); LD.start(U.items); LD.start(U.draft);
   const rs = fileState(U.role(DR.role));
   if (rs !== 'ok') {
     app.className = 'app home';
@@ -3049,10 +3063,12 @@ function renderDraft() {
   const fRic = document.activeElement?.closest?.('.ric'), fCid = fRic?.closest('.slot')?.dataset.cid, fR = fRic?.dataset.drl?.split('|')[1];
   const col = (s, title) => `<div class="dcol ${s}"><h2 class="dct">${title}</h2><div class="slots">${ROLES.map(r => slotHTML(s + '.' + r, er, sel)).join('')}</div></div>`;
   app.className = 'app draft';
-  app.innerHTML = `<div class="dwrap">${col('a', T('d.allyTitle'))}
+  const tm = teams(er), tc = tm.mine.length && tm.theirs.length && pairState() !== 'loading' ? teamCalc(tm.mine, tm.theirs) : null;
+  const twr = (side) => tc ? `<b class="twr" title="${esc(Tt('t.tip', pct(tc.lo), pct(tc.hi)))}"${nkA('team|' + side, (side > 0 ? tc.wr : 1 - tc.wr).toFixed(3))}>${pct(side > 0 ? tc.wr : 1 - tc.wr)}</b>` : '';
+  app.innerHTML = `<div class="dwrap">${col('a', T('d.allyTitle') + twr(1))}
     <div class="dmid"><div class="dtabs" role="tablist"><button type="button" role="tab" data-dtab="ana" aria-selected="${tab === 'ana'}">${T('d.anaTab')}</button><button type="button" role="tab" data-dtab="pick" aria-selected="${tab === 'pick'}">${T('d.pickTab')}</button>${LV.on && LV.stale ? `<span class="warn">${T('live.stale')}</span>` : ''}</div>
       ${selBar(sel, er)}<div class="dbody" role="tabpanel">${tab === 'ana' ? anaHTML(er) : pickHTML()}</div></div>
-    ${col('e', T('d.enemyTitle'))}</div>${bansHTML(sel)}`;
+    ${col('e', twr(-1) + T('d.enemyTitle'))}</div>${bansHTML(sel)}`;
   document.title = Tt('d.title');
   $('#live').textContent = DR.me ? Tt('d.liveSay', nm(DR.me), RN(DR.role), Object.keys(er).length) : Tt('d.title');
   if (focusId === 'dq') { const i = $('#dq'); if (i && !i.disabled) { i.focus(); try { i.setSelectionRange(caret, caret); } catch {} } }
@@ -3232,7 +3248,7 @@ function draftEvents() {
     }
     else if (d.dtab) { DR.tab = d.dtab; renderDraft(); }
     else if (d.dpick) { if (t.closest('[data-for]')?.dataset.for === pickTarget()) draftPick(d.dpick); }
-    else if (d.dsort) { if (DR.sort === d.dsort) DR.dir = -DR.dir; else { DR.sort = d.dsort; DR.dir = d.dsort === 'nm' ? 1 : -1; } if (pickReady()) $('#dtbl').innerHTML = pickRows(); }
+    else if (d.dsort) { if (t.getAttribute('aria-pressed') === 'true') { DR.sort = d.dsort; DR.dir = -DR.dir; } else { DR.sort = d.dsort; DR.dir = d.dsort === 'nm' ? 1 : -1; } if (pickReady()) $('#dtbl').innerHTML = pickRows(); }
     else if (d.dfr && isRole(d.dfr)) frSet(d.dfr);
     else if (d.dretry && isRole(d.dretry)) { LD.retry(U.role(d.dretry)); renderDraft(); }
     else if ('dsoft' in d) { DR.soft = !DR.soft; renderDraft(); }
@@ -3862,60 +3878,49 @@ async function selfTest() {
       && expHTML({...EXP, raw: 0.125}).includes('>+0.125</a>'));
     {
       const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
-      const C = (wr, side = 1) => ({side, wr, n: 1e9});
-      const base = () => ({champs: [C(.5), C(.5), C(.5, -1), C(.5, -1)], matchups: [], duos: []});
-      let x = base();
-      ok('bot 2v2: four 50% champions and no other data give 50%', near(dgCombine(x).wr, .5));
-      x = base(); x.champs[0].wr = .52;
-      ok('bot 2v2: a 52% champion alone gives 52% (its rating, nothing else)', near(dgCombine(x).wr, .52));
-      x = base(); x.matchups = [{wa: .5, wb: .5, s1: {wins: 550, games: 1000}, s2: {wins: 450, games: 1000}}];
-      ok('bot 2v2: matchup, both sides 55% over 1000: (550+550)/2 + 1000 prior games at 50% gives 52.5%', near(dgCombine(x).wr, .525));
-      x = base(); x.matchups = [{wa: .5, wb: .5, s1: {wins: 550, games: 1000}, s2: null}];
-      ok('bot 2v2: matchup with one side only: (550+0)/2 over (1000+0)/2, plus the prior: 775/1500', near(dgCombine(x).wr, 775 / 1500));
-      x = base(); x.duos = [{side: 1, wa: .5, wb: .5, s1: {wins: 560, games: 1000}, s2: {wins: 560, games: 1000}}];
-      ok('bot 2v2: my duo 56% over 1000 on both pages gives (560+500)/2000 = 53%', near(dgCombine(x).wr, .53));
-      x.duos[0].side = -1;
-      ok('bot 2v2: the same duo on their side gives 47%', near(dgCombine(x).wr, .47));
-      // hand-computed: champion 52% (rating 13.905) plus the 52.5% matchup (rating 17.386) add on the rating scale
-      x = base(); x.champs[0].wr = .52; x.matchups = [{wa: .52, wb: .5, s1: {wins: 550, games: 1000}, s2: {wins: 450, games: 1000}}];
-      const r1 = -400 * Math.log10(1 / .52 - 1), pr = 1 / (1 + Math.pow(10, -r1 / 400));
-      const want = 1 / (1 + Math.pow(10, -(r1 + (-400 * Math.log10(1 / ((550 + 1000 * pr) / 2000) - 1) - r1)) / 400));
-      ok('bot 2v2: champion and matchup deltas add on the rating scale (expected rating subtracted)', near(dgCombine(x).wr, want) && near(want, (550 + 1000 * .52) / 2000));
-      x = base(); x.champs[1].wr = null;
-      ok('bot 2v2: a champion without data counts as 50%', near(dgCombine(x).wr, .5));
-      // inputs from synthetic files: missing cross, missing duo, missing champion
-      const mk = (wr, n, en) => ({wr, n, emap: new Map(en)});
-      const D = {RF: {adc: {A1: mk(51, 5e4, [['A2', [53, 2000]]]), A2: mk(50, 5e4, [['A1', [47, 1800]]])}, support: {S1: mk(50, 5e4, []), S2: mk(49, 5e4, [])}},
-        CX: {adc: {A1: {support: [['S2', 52, 900]]}}, support: {}}, DUO: null};
-      const ids = {aA: 'A1', aS: 'S1', eA: 'A2', eS: 'S2'};
-      let I = botInputs(ids, D);
-      ok('bot 2v2: inputs: same-lane pair from both pages, cross pair from one side, no duo file noted',
-        I.matchups[0].s1.games === 2000 && I.matchups[0].s2.games === 1800 && I.matchups[1].s1.games === 900 && !I.matchups[1].s2 && !I.matchups[2].s1
-        && I.noDuo && !I.noCross && !I.noChamp && I.duos.every(d => !d.s1 && !d.s2));
-      I = botInputs(ids, {...D, CX: {}, DUO: {v: 1, adc: {A1: [['S1', 54, 3000]]}, support: {}}});
-      ok('bot 2v2: inputs: no cross files noted; a duo row from one page only', I.noCross && !I.noDuo && I.duos[0].s1.games === 3000 && !I.duos[0].s2 && !I.duos[1].s1);
-      I = botInputs({...ids, eS: 'Nobody'}, D);
-      ok('bot 2v2: inputs: a champion missing from its role file is noted and counts as 50%', I.noChamp && I.champs[3].wr == null && isFinite(dgCombine(I).wr));
-      const sh = botShow({wins: 530, games: 1000}, {wins: 470, games: 1000}, true);
-      ok('bot 2v2: a pair row averages both pages from my side', near(sh.wr, 53) && sh.n === 1000 && !sh.one && botShow(null, null, true) === null);
+      // pairs file: packed rows, both reading directions, one-page mark, priors
+      const FD = {v: 1, ids: ['Ann', 'Bob', 'Cat'], lift: {top: 50, jungle: 50, mid: 50, adc: 50.9, support: 51.1}, prior: {vs: {'adc-support': 3000, 'adc-adc': 500}, with: {'adc-support': 2000}},
+        vs: {'adc-support': [[0, 1, 5270, 30000, 2, 4800, -400]], 'adc-adc': [[0, 1, 5500, 1000]]}, with: {'adc-support': [[0, 1, 5330, 6000]]}};
+      const FP = readPairs(FD);
+      ok('draft pairs: read from either side, the win rate turned over for opponents and not for teammates',
+        near(pairOf('vs', 'Ann', 'adc', 'Bob', 'support', FP).wr, .527) && near(pairOf('vs', 'Bob', 'support', 'Ann', 'adc', FP).wr, .473) && pairOf('vs', 'Bob', 'support', 'Ann', 'adc', FP).n === 30000
+        && near(pairOf('vs', 'Bob', 'adc', 'Ann', 'adc', FP).wr, .45) && near(pairOf('with', 'Bob', 'support', 'Ann', 'adc', FP).wr, .533) && near(pairOf('with', 'Ann', 'adc', 'Bob', 'support', FP).wr, .533));
+      ok('draft pairs: negative games mean one page only; a missing pair has no win rate but keeps its prior', pairOf('vs', 'Ann', 'adc', 'Cat', 'support', FP).one && pairOf('vs', 'Ann', 'adc', 'Cat', 'support', FP).n === 400
+        && pairOf('vs', 'Cat', 'adc', 'Bob', 'support', FP).wr === null && pairOf('vs', 'Cat', 'adc', 'Bob', 'support', FP).prior === 3000 && pairOf('vs', 'Ann', 'top', 'Bob', 'mid', FP).prior === DG_PRIOR);
+      ok('draft pairs: a file in another format is refused, not guessed at', readPairs(null) === null && readPairs({}) === null && readPairs({...FD, v: 2}) === null && readPairs({...FD, ids: 0}) === null);
+      // hand-computed totals. lift 50% everywhere, so ratings are plain
+      const P0 = o => readPairs({v: 1, ids: ['A', 'B', 'X', 'Y'], lift: {}, prior: {vs: {}, with: {}}, vs: {}, with: {}, ...o});
+      const I0 = wr => ({roles: {adc: [['A', wr.A ?? 50, 1e9], ['X', wr.X ?? 50, 1e9]], support: [['B', wr.B ?? 50, 1e9], ['Y', wr.Y ?? 50, 1e9]]}});
+      const me2 = [{id: 'A', r: 'adc'}, {id: 'B', r: 'support'}], th2 = [{id: 'X', r: 'adc'}, {id: 'Y', r: 'support'}];
+      ok('team: four 50% champions and no pair data give 50%', near(teamCalc(me2, th2, P0({}), I0({})).wr, .5));
+      ok('team: one 52% champion gives 52%, on their side 48%', near(teamCalc(me2, th2, P0({}), I0({A: 52})).wr, .52) && near(teamCalc(me2, th2, P0({}), I0({X: 52})).wr, .48));
+      ok('team: a 55% matchup over 1,000 games with 1,000 prior games at 50% gives 52.5%', near(teamCalc(me2, th2, P0({vs: {'adc-adc': [[0, 2, 5500, 1000]]}}), I0({})).wr, .525));
+      ok('team: the prior of the pair\'s kind is used: 3,000 prior games make it 51.25%', near(teamCalc(me2, th2, P0({vs: {'adc-adc': [[0, 2, 5500, 1000]]}, prior: {vs: {'adc-adc': 3000}, with: {}}}), I0({})).wr, .5125));
+      ok('team: my duo at 56% over 1,000 games gives 53%, the same duo on their side 47%', near(teamCalc(me2, th2, P0({with: {'adc-support': [[0, 1, 5600, 1000]]}}), I0({})).wr, .53)
+        && near(teamCalc(me2, th2, P0({with: {'adc-support': [[2, 3, 5600, 1000]]}}), I0({})).wr, .47));
+      {
+        // champion 52% and its matchup at 55%: the matchup counts only what goes beyond the expected 52%
+        const got = teamCalc(me2, th2, P0({vs: {'adc-adc': [[0, 2, 5500, 1000]]}}), I0({A: 52}));
+        ok('team: strength and matchup add on the rating scale without counting the strength twice', near(got.wr, (550 + 1000 * .52) / 2000));
+        const L = readPairs({v: 1, ids: ['A', 'B', 'X', 'Y'], lift: {adc: 51, support: 51}, prior: {vs: {}, with: {}}, vs: {}, with: {'adc-support': [[0, 1, 5100, 50000]]}});
+        const avg = I0({A: 51, B: 51, X: 51, Y: 51});
+        ok('team: average champions and an average duo add nothing, also when the sides are uneven', near(teamCalc(me2, [], L, avg).wr, .5) && near(teamCalc(me2, th2.slice(0, 1), L, avg).wr, .5));
+        // a champion's own terms are the difference its slot makes; swapping the sides turns the number over
+        const PP = P0({vs: {'adc-adc': [[0, 2, 5500, 1000]], 'adc-support': [[0, 3, 4700, 2000], [2, 1, 5200, 900]], 'support-support': [[1, 3, 4900, 700]]}, with: {'adc-support': [[0, 1, 5400, 800], [2, 3, 4900, 1500]]}}), IP = I0({A: 52, B: 49, X: 51, Y: 50.5});
+        const all = teamCalc(me2, th2, PP, IP), rest = sumTerms(teamTerms(me2.slice(1), th2, PP, IP)) + sumTerms(termsOf(1, me2[0], me2.slice(1), th2, PP, IP));
+        const foe = sumTerms(teamTerms(me2, th2.slice(1), PP, IP)) + sumTerms(termsOf(-1, th2[0], me2, th2.slice(1), PP, IP));
+        ok('team: the pick table\'s number is the full total with that champion in the slot, for both sides', near(rest, all.sum) && near(foe, all.sum) && all.terms.length === 4 + 4 + 2);
+        ok('team: seen from the other side it is the opposite', near(teamCalc(th2, me2, PP, IP).wr, 1 - all.wr));
+        ok('team: unknown pairs widen the range, more games narrow it', teamCalc(me2, th2, P0({}), IP).hi - teamCalc(me2, th2, P0({}), IP).lo > all.hi - all.lo);
+      }
+      ok('team: wording: clear past the 95% range, leaning from 80%, otherwise no side', leanOf({cls: 'up', sure: 1, sum: 5}) === 'up' && leanOf({cls: 'flat', sure: .85, sum: 5}) === 'upish' && leanOf({cls: 'flat', sure: .85, sum: -5}) === 'downish'
+        && leanOf({cls: 'flat', sure: .7, sum: 5}) === 'flat' && near(normCdf(1.96), .9750021, 1e-6) && near(normCdf(0), .5, 1e-6));
       // the lift: figures from one page, a duo, and "average" are measured against the data's own mean
       const tm = (g, w) => TIME.map(() => [g, w]);
       const LF = {A: {wr: 52, n: 1000, time: tm(100, 53), emap: new Map([['B', [51, 5000]]])}, B: {wr: 50, n: 1000, time: tm(300, 153), emap: new Map()}};
       ok('lift: games-weighted mean of a role file, per game-length bucket too; 50% when there is nothing to average',
-        near(liftOf(LF).wr, .51) && liftOf(LF).t.every(x => near(x, 206 / 400)) && liftOf({}).wr === .5 && liftOf(null).wr === .5 && near(roleLift('x', {roles: {x: [['A', 52, 1000], ['B', 50, 3000]]}}), .505));
+        near(liftOf(LF).wr, .51) && liftOf(LF).t.every(x => near(x, 206 / 400)) && liftOf({}).wr === .5 && liftOf(null).wr === .5);
       ok('lift: a pair on one page only is shown without it', near(mu(LF, 'A', 'B').wr, 50) && near(mu(LF, 'B', 'A').wr, 50));
-      const PD = {RF: {}, CX: {adc: {J: {support: [['N', 53.6, 30000]]}}, support: {N: {adc: [['J', 48.2, 30000]]}}}}, PL = () => .509;
-      const both = pairStats('J', 'adc', 'N', 'support', PD, PL), one = pairStats('J', 'adc', 'N', 'support', {RF: {}, CX: {adc: PD.CX.adc}}, PL);
-      const back = pairStats('J', 'adc', 'N', 'support', {RF: {}, CX: {support: PD.CX.support}}, PL);
-      ok('cross-lane: both pages averaged; one page alone lands close to that, not a point above', near(botShow(both.s1, both.s2, true).wr, 52.7) && !botShow(both.s1, both.s2, true).one
-        && near(botShow(one.s1, one.s2, true).wr, 52.7, .02) && botShow(one.s1, one.s2, true).one && near(botShow(back.s1, back.s2, true).wr, 52.7, .02));
-      x = {lift: .509, champs: [C(.509), C(.509), C(.509, -1), C(.509, -1)], matchups: [], duos: [{side: 1, wa: .509, wb: .509, s1: {wins: 50900, games: 1e5}, s2: {wins: 50900, games: 1e5}}]};
-      ok('bot 2v2: an average duo of average champions adds nothing, even when only one side has duo data', near(dgCombine(x).wr, .5) && near(dgCombine(x).duos[0].rating, 0));
-      const ix1 = {roles: {mid: [['Solid', 52, 1e5], ['Fluke', 50, 1e5], ['Weak', 48, 1e5]], top: [['T', 50, 1e5]]}};
-      const ED = {RF: {}, CX: {mid: {Solid: {top: [['T', 53, 20000]]}, Fluke: {top: [['T', 62, 120]]}}, top: {T: {mid: [['Solid', 47, 20000], ['Fluke', 38, 120]]}}}};
-      const est = id => estFor(id, 'mid', [{id: 'T', r: 'top'}], ED, ix1);
-      ok('pick table: 62% over 120 games does not beat a solid 53%; a pair without games leaves the champion\'s own strength', est('Solid').v > est('Fluke').v && est('Fluke').v > 50
-        && est('Fluke').v < 51.5 && est('Solid').got === 1 && near(est('Weak').v, 48) && est('Weak').got === 0 && estFor('Nope', 'mid', [], ED, ix1) === null);
       const bk = buckets(['B'], {...LF, B: {...LF.B, time: tm(3e7, 15300000)}, A: {...LF.A, time: tm(3e7, 15360000)}});
       ok('game length: one champion is judged against the role average, not 50%', bk.every(b => b.v === 'b' && near(b.avg, .511) && near(b.d, -.1)));
       ok('crowd control: one list decides what is hard; disarm, slows and unknown words are not', !HARD.has('disarm') && !HARD.has('slow') && HARD.has('knockup')
@@ -4044,6 +4049,11 @@ async function selfTest() {
     LD.E[gu] = {url: gu, state: 'ok', data: validGame(FG(), '5'), gen: 0, t: 0, keep: d => d};
     const dh = gameHTML('5');
     LD.drop(gu);
+    {
+      const g1 = validGame(FG(), '5'), other = g1.teams.flat().find(p => !p.me), mineP = g1.teams.flat().find(p => p.me);
+      ok('games: only my own card carries a score; the others are champion and role', !!other && !!mineP && !/gpt|gsubs|data-gopen/.test(gCard(other, '0-1')) && gCard(other, '0-1').includes(esc(champText(other.cid)))
+        && /gpt/.test(gCard(mineP, '0-0')) && /gx/.test(dh) && (dh.match(/class="gpt[" ]/g) || []).length === 1);
+    }
     ok('blind off: store functions refuse; the detail view renders with no storage access', offAll && dh.includes('gans') && BLIND_CALLS === bc0 && seenGate('5') === true && BLIND_CALLS === bc0);
     ok('identity: review responses must carry boot, epoch and a 16-hex acct or null', identOf({boot: B1, sess: null, epoch: 0, acct: null}).epoch === 0
       && throwsBad(() => identOf({boot: B1, sess: null, acct: null})) && throwsBad(() => identOf({sess: null, epoch: 1, acct: null}))
@@ -4128,7 +4138,7 @@ async function selfTest() {
       const open0 = new Set(GV.open);
       gEn.teams.forEach((t, a) => t.forEach((p, i) => GV.open.add(a + '-' + i)));
       const views = [
-        ...gEn.teams.flatMap((t, a) => t.map((p, i) => gCard(p, a + '-' + i))),
+        ...gEn.teams.flatMap((t, a) => t.map((p, i) => gCard({...p, me: true}, a + '-' + i))),
         gListRow({id: 5, queue: 420, patch: '16.23', minutes: 31.5, win: true, refused: null, cid: 'Ekko', role: 'jungle'}, '#game/5', ''),
         gListRow({id: 6, queue: 450, patch: '16.23', minutes: 3, win: null, refused: 'remake', cid: 'Ekko', role: null}, '', ''),
         champHTML('MonkeyKing'), champHTML(null), champHTML(999), expHTML(EXP), expHTML({...EXP, metric: 'xp15'}),
@@ -4157,7 +4167,7 @@ const GU = {list: 'games', blindList: 'games?blind=1', game: id => 'game/' + id,
   // the reveal's own loader entry: the fragment is never sent, so the helper sees a plain /game/<id>; the entry is
   // separate so a reveal does not count as "seen" and is dropped as soon as the reveal is stored
   reveal: id => 'game/' + id + '#reveal'};
-const GV = {open: new Set(), gid: '', listAt: 0, blindAt: 0, busy: '', revErr: null, clear: false, storeErr: false, stale: '', mk: '', acctSeen: undefined,
+const GV = {open: new Set(), gid: '', auto: '', listAt: 0, blindAt: 0, busy: '', revErr: null, clear: false, storeErr: false, stale: '', mk: '', acctSeen: undefined,
   blindLast: null, pendT: 0, seenDone: new Set(), seenPend: new Set()};
 // route from the hash: #games, #game/<id>, #blind, #blind/<id> (ids: the client's numeric game ids, local only)
 function GH(h) {
@@ -4578,6 +4588,8 @@ function gDetail(p, cls = '') {
 function gCard(p, key) {
   const sideTag = `<span class="gside">${T(key[0] === '0' ? 'g.blue' : 'g.red')}</span>`;
   if (!p) return `<div class="gp none"><p class="m">${sideTag} ${T('g.noPlayer')}</p></div>`;
+  // only my own card has a score; everyone else is champion and role (the helper sends no more than that)
+  if (!p.me) return `<div class="gp plain">${sideTag}${champHTML(p.cid)}</div>`;
   const open = GV.open.has(key);
   return `<div class="gp${p.me ? ' me' : ''}">
     <button type="button" class="gpb" data-gopen="${key}" aria-expanded="${open}" title="${esc(Tt(open ? 'g.collapse' : 'g.expand', champText(p.cid)))}">${sideTag}${champHTML(p.cid)}${p.me ? `<i class="metag">${T('d.me')}</i>` : ''}${gTotal(p.total)}${svg('down', 'i gchev')}</button>
@@ -4589,7 +4601,7 @@ function gMeta(q, patch, minutes, res) {
   return [QN(q), patch, fmtLen(minutes)].filter(Boolean).map(esc).join(' · ') + (res == null ? '' : ` · <b class="${res ? 'up' : 'down'}">${T(res ? 'g.win' : 'g.loss')}</b>`);
 }
 function gameHTML(id) {
-  if (GV.gid !== id) { GV.gid = id; GV.open.clear(); }
+  if (GV.gid !== id) { GV.gid = id; GV.auto = ''; GV.open.clear(); }
   const back = `<p class="gback"><a href="#games">${T('g.back')}</a></p>`;
   const L = gLoad(GU.game(id));
   if (L.st !== 'ok') return back + (L.st === 'fail' ? L.html : loadingHTML());
@@ -4618,6 +4630,7 @@ function gameHTML(id) {
   const A = byRole(g.teams[0]), B = byRole(g.teams[1]);
   const rows = ROLES.map(r => [RN(r), A.m[r], B.m[r]]);
   for (let i = 0; i < Math.max(A.rest.length, B.rest.length); i++) rows.push([Tt('g.noRole'), A.rest[i], B.rest[i]]);
+  if (me && GV.auto !== id) { GV.auto = id; const i = rows.findIndex(x => x[1] === me || x[2] === me); GV.open.add(`${side}-${i}`); }   // my reasons are open from the start
   const sideHead = k => `${T('g.' + g.sides[k].side)}${g.sides[k].win ? ` <i class="chip tg">${T('g.won')}</i>` : ''}`;
   const table = `<div class="gteams"><div class="gth"><span>${sideHead(0)}</span><span></span><span>${sideHead(1)}</span></div>
     ${rows.map(([lab, a, b], i) => `<div class="grw"><div class="grl">${esc(lab)}</div>${gCard(a, '0-' + i)}${gCard(b, '1-' + i)}</div>`).join('')}</div>`;

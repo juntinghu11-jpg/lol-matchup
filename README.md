@@ -20,7 +20,7 @@ Data refreshes about every 12 hours through GitHub Actions (GitHub often starts 
 |---|---|---|
 | Matchup win rates and games, win rate by game length | [lolalytics](https://lolalytics.com) champion pages, Gold+ all regions | 12 h |
 | Builds: starting items, 3-item core, boots, item slots 1-5 | same lolalytics pages (no extra requests) | 12 h |
-| Bot lane duo win rates (an ADC and a support together) | the "Synergy" data of the same lolalytics pages, one request per ADC and per support | 12 h |
+| Win rates of two champions on the same team, every role pair | the "Synergy" data of the same lolalytics pages, one request per champion and role | 12 h |
 | Lane advantage, solo-kill advantage, play style, tip | [OP.GG MCP](https://github.com/opgginc/opgg-mcp), each champion's most common opponents | 24 h |
 | Gold, XP and CS difference at 15:00, wins/loses-lane verdict | [MetaBot.GG](https://metabot.gg/en/league/methodology) counters pages: each champion's main role only, Emerald+, NA/EUW/KR ranked, current patch | 12 h |
 | Full-clear times | [JungleClear](https://jungleclear.lol) | 7 days |
@@ -35,7 +35,7 @@ MetaBot.GG allows reuse of its data on the condition that it carries a link, wit
 
 lolalytics filters games by each player's own rank, so champion A's page and champion B's page do not cover the same games. The page averages both perspectives (as DraftGap does), for lane opponents and across lanes, and lists both raw numbers for lane opponents. Players inside the rank filter win about 50.9% of their games, so a figure from one page runs high: when only one page has a pair, that lift is taken out, a duo is compared with what its two champions predict with the lift counted once, and a champion's game-length chart is compared with its role's average rather than 50%.
 
-The pick table ranks a champion by its own win rate plus how far each of its matchups is from what the two champions' win rates predict, with DraftGap's 1,000 prior games per matchup, so a small sample cannot top the list.
+The draft page adds up a whole-team win rate with DraftGap's method: each champion's own win rate, plus how far each of the 25 matchups and each side's 10 ally pairs is from what the champions' own win rates predict. A pair with few games is pulled toward the prediction. DraftGap pulls every pair equally hard (1,000 games); here the amount is estimated from the data at every refresh for each kind of pair, from about 500 games for top against top to about 5,000 for top against support, because 45 small errors add up. The pick table ranks champions by that same total with the champion in the slot. It is an estimate from the draft alone: it knows nothing about the players, it assumes the parts simply add up, and it has not been checked against real game results yet. The page says a side is favoured only when the 95% range is past 50%, and "leaning" from 80%.
 
 ## Layout
 
@@ -88,7 +88,7 @@ Enemy roles, and the roles of allies the client sends without a position, are pr
 
 The Games view reviews one game you played. It only appears when the page is served by the local helper or the desktop app, because the data comes from your League client.
 
-What you get: six sub-scores (farming, fighting, map, survival, vision, utility) and a total, each on 0 to 100 where 50 is the reference, each with a range such as "68 (60 to 75)". Every player in the game is scored by team, role and champion only.
+What you get: six sub-scores (farming, fighting, map, survival, vision, utility) and a total, each on 0 to 100 where 50 is the reference, each with a range such as "68 (60 to 75)". Only your own score is shown: the other nine players appear as champion and role, because Riot's policies do not allow a channel for evaluating other players.
 
 What it is compared with:
 
@@ -135,4 +135,6 @@ This project isn't endorsed by Riot Games and doesn't reflect the views or opini
 
 CommunityDragon was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
 
-Third-party code and assets are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Licence
+
+The code is under the [MIT licence](LICENSE). Third-party code and assets are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The licence does not cover the match data or Riot's names and images, which belong to their sources.

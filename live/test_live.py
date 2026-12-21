@@ -716,7 +716,10 @@ try:
     assert gj["id"] == 5550000003 and len(gj["teams"]) == 2 and all(len(t) == 5 for t in gj["teams"])
     pme = [p for t in gj["teams"] for p in t if p["me"]]
     assert len(pme) == 1 and pme[0]["role"] == "adc" and pme[0]["cid"] == "AdcA"
-    pl0 = gj["teams"][0][0]
+    pl0 = pme[0]
+    others = [p for t in gj["teams"] for p in t if not p["me"]]
+    assert len(others) == 9 and all(p["total"] is None and p["sub"] is None and p["plus"] == p["minus"] == p["flags"] == [] for p in others)
+    assert all(p["cid"] and p["role"] for p in others)
     assert set(pl0) == {"cid", "role", "roleConf", "me", "total", "sub", "plus", "minus", "flags"}
     assert set(pl0["sub"]) == {"farm", "fight", "map", "surv", "vis", "util"} and {"s", "lo", "hi", "trial"} <= set(pl0["total"])
     # the lane fixture (AdcA vs AdcB, 1500 games) is used, so the tier note is shown
@@ -878,7 +881,7 @@ try:
         assert rvx.games(background=False)["notes"] == [{"k": "store", "state": "unavailable"}]
         gx = rvx.game(5550000003)
         assert {"k": "store", "state": "unavailable"} in gx["notes"]
-        assert all(p_["total"]["n"] == 0 for t in gx["teams"] for p_ in t)      # layer A only
+        assert [p_["total"]["n"] for t in gx["teams"] for p_ in t if p_["me"]] == [0]      # layer A only
         with open(pth, "rb") as f:
             assert f.read() == content, name                                    # byte-identical
         assert "not deleted" in live.clear_store(pth) and os.path.exists(pth)
