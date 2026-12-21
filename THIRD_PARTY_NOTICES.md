@@ -3,7 +3,7 @@
 ## DraftGap
 
 - Repository: https://github.com/vigovlugt/draftgap
-- Used for: the role prediction algorithm (`role-predictor.ts`) and the five role icons, in `site/index.html`.
+- Used for: the role prediction algorithm (`role-predictor.ts`), the five role icons, and the rating combination of champion, matchup and duo win rates (`draft/analysis.ts`, `rating/ratings.ts`) for the bot lane 2v2 card, in `site/index.html`.
 
 DraftGap is licensed under the MIT licence:
 

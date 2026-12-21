@@ -9,7 +9,11 @@ Sources (public, low frequency, honest User-Agent):
     champion, fetched once per patch with a pause between requests; only the result is cached
   - lolalytics champion pages: matchup win rates and games, win rate by game length
     (tier gold_plus, all regions; every 12 h); also the champion's win rate against the
-    enemies in the other four lanes (site/data/cross-<role>.json); nav.lanes, the share of each
+    enemies in the other four lanes (site/data/cross-<role>.json); the bot-lane duo win rates from
+    the "Synergy" tab (a1.lolalytics.com/mega build-team: one request per ADC and per support,
+    ADC with its supports and support with its ADCs, cached in cache/loladuo.json, written to
+    site/data/duo.json as {"v", "patch", "tier", "h": ["id","wr","n"], "adc": {id: rows},
+    "support": {id: rows}}); nav.lanes, the share of each
     champion's games in each of the five lanes, goes to index.json as "laneShare"
     {cid: {role: percent}} (2 decimals, as lolalytics gives it, not renormalised; a role that is
     missing or unreadable is absent, which is not the same as 0; cached in cache/laneshare.json)
@@ -992,6 +996,75 @@ def _cross_rows(d, ln, key_to_id):
     return out
 
 
+DUO_LANE = {"adc": "bottom", "support": "support"}      # our role -> the lolalytics lane asked for
+DUO_PARTNER = {"bottom": "support", "support": "bottom"}  # the teammate lane kept from that page
+DUO_TTL = 10 * 3600        # a re-run within 10 h on the same patch reuses the cached duo rows
+
+
+def lola_team(cid, lane, patch):
+    """The Synergy tab's data: the champion's win rate with each teammate, per teammate lane."""
+    if not isinstance(patch, str) or not re.fullmatch(r"\d{1,3}\.\d{1,3}", patch):
+        raise ValueError(f"unusable patch {patch!r}")
+    url = (f"https://a1.lolalytics.com/mega/?ep=build-team&v=1&patch={patch}&c={lola_slug(cid)}"
+           f"&lane={lane}&tier={TIER}&queue=ranked&region=all")
+    return json.loads(get(url))
+
+
+def duo_parse(d, lane, key_to_id):
+    """build-team JSON for a page in `lane` (bottom or support) -> ([[teammate id, wr, games], ...], None)
+    sorted by games, or (None, why). The teammates are the other bot-lane role. Never raises. Rows go
+    through _cross_rows (types, ranges, header length, 80% readable, games >= CROSS_MIN_GAMES); the
+    response must say valid and the teammate list must not be empty."""
+    try:
+        if not isinstance(d, dict):
+            raise ValueError("not an object")
+        resp = d.get("response")
+        if not isinstance(resp, dict) or resp.get("valid") is not True:
+            raise ValueError("response is not marked valid")
+        team, head, want = d.get("team"), d.get("team_h"), DUO_PARTNER[lane]
+        if not isinstance(team, dict) or not isinstance(head, list) or not all(h in head for h in ("id", "wr", "n")):
+            raise ValueError("team or team_h missing or malformed")
+        rows = team.get(want)
+        if not isinstance(rows, list) or not rows:
+            raise ValueError(f"no {want} teammate rows")
+        out = _cross_rows({"enemy": {want: rows}, "enemy_h": head}, want, key_to_id)
+        return sorted(([cid, round(wr, 2), n] for cid, wr, n in out), key=lambda r: -r[2]), None
+    except Exception as e:
+        return None, f"{type(e).__name__}: {e}"
+
+
+def duo_fresh(old, patch, t_now):
+    """A cached duo entry for this patch younger than DUO_TTL. Never raises."""
+    try:
+        t = old["t"]
+        return (old["patch"] == patch and isinstance(old["rows"], list) and not isinstance(t, bool)
+                and isinstance(t, (int, float)) and 0 <= t_now - t < DUO_TTL)
+    except Exception:
+        return False
+
+
+def duo_out(duo, champs, patch):
+    """The cache -> duo.json rows: only entries of this patch with known champions and readable rows
+    (the cache comes back from disk, so it is re-checked). Never raises."""
+    out = {"adc": {}, "support": {}}
+    if not isinstance(duo, dict):
+        return out
+    for key, v in duo.items():
+        try:
+            role, cid = key.split("|")
+            if role not in out or cid not in champs or v["patch"] != patch:
+                continue
+            rows = []
+            for vs, wr, n in v["rows"]:
+                if (vs in champs and not isinstance(wr, bool) and isinstance(wr, (int, float)) and 0 <= wr <= 100
+                        and not isinstance(n, bool) and isinstance(n, int) and n >= 1):
+                    rows.append([vs, round(wr, 2), n])
+            out[role][cid] = sorted(rows, key=lambda r: -r[2])
+        except Exception:
+            continue
+    return out
+
+
 def _keep_cross(rec, old, errors, label):
     """After a cross-lane parse failure: report it and keep the previously cached cross rows, if any."""
     if rec.get("crossErr"):
@@ -1359,6 +1432,37 @@ def main():
     save_cache("lolalytics", lola)
     save_cache("laneshare", shares)
 
+    # bot-lane duo win rates: one build-team request per ADC and per support whose build page was
+    # fetched this run (the patch is the one that page reported); a failure keeps the cached rows
+    duo = load_cache("loladuo", {})  # "role|cid" -> {"t", "patch", "rows": [[teammate id, wr, games], ...]}
+    if not isinstance(duo, dict):
+        duo = {}
+    fails = 0
+    for key in sorted(fresh):
+        role, cid = key.split("|")
+        if role not in DUO_LANE or duo_fresh(duo.get(key), fresh[key]["patch"], now()):
+            continue
+        try:
+            rows, why = duo_parse(lola_team(cid, DUO_LANE[role], fresh[key]["patch"]), DUO_LANE[role], key_to_id)
+        except SourceBlocked as e:
+            errors.append(f"lolalytics duo stopped: {e}")
+            log("STOP", e)
+            break
+        except Exception as e:
+            rows, why = None, f"{type(e).__name__}: {e}"
+        if rows is None:
+            errors.append(f"lolalytics {cid} {role} duo: {why}")
+            fails += 1
+            if fails >= LOLA_MAX_FAILS:
+                errors.append(f"lolalytics duo stopped after {fails} failures in a row")
+                log("STOP", fails, "duo failures in a row")
+                break
+        else:
+            fails = 0
+            duo[key] = {"t": now(), "patch": fresh[key]["patch"], "rows": rows}
+        time.sleep(LOLA_PAUSE)
+    save_cache("loladuo", duo)
+
     # OP.GG tags for each champion-role's most common opponents
     opgg = load_cache("opgg", {})  # "role|me|vs" -> {"t": ts, "v": [...]}
     todo = []
@@ -1469,6 +1573,7 @@ def main():
         write_json(OUT / f"role-{r}.json", role_files[r])
         write_json(OUT / f"cross-{r}.json", cross_files[r])
     write_json(OUT / "champs.json", champs_json(champs, mk))
+    write_json(OUT / "duo.json", {"v": 1, "patch": patch, "tier": TIER, "h": ["id", "wr", "n"], **duo_out(duo, champs, patch)})
     used = set()
     for files in role_files.values():
         for rec in files.values():
