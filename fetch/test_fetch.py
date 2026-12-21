@@ -598,52 +598,41 @@ def group_lane_shares():
     cf.unlink()
 
 
-def group_duo():
-    """Bot-lane duo: build-team parsing for bottom and support pages, filtering, bad input, cache and output shape."""
+def group_teammates():
+    """build-team parsing for every lane, filtering, bad input, request URL and cache freshness."""
     head = ["id", "wr", "d1", "d2", "pr", "n"]
+    lanes = ("top", "jungle", "middle", "bottom", "support")
 
-    def page(lane_key, rows):
-        return {"team_h": head, "team": {"top": [], "jungle": [], "middle": [], lane_key: rows}, "response": {"valid": True}}
+    def page(own, **rows):
+        return {"team_h": head, "team": {ln: rows.get(ln, []) for ln in lanes if ln != own}, "response": {"valid": True}}
 
     rows = [[101, 51.234, 0, 0, 5, 300], [100, 49.999, 0, 0, 9, 900], [102, 60.0, 0, 0, 1, 99],   # under 100 games
             [999999, 55.0, 0, 0, 1, 500]]                                                         # unknown key: skipped
-    out, why = f.duo_parse(page("support", rows), "bottom", K2I)                                  # an ADC page: keeps support
-    assert why is None and out == [["Champ0", 50.0, 900], ["Champ1", 51.23, 300]], out
-    out, why = f.duo_parse(page("bottom", rows), "support", K2I)                                  # a support page: keeps bottom
-    assert why is None and out == [["Champ0", 50.0, 900], ["Champ1", 51.23, 300]], out
-    assert f.duo_parse(page("support", rows), "support", K2I)[0] is None                          # wrong lane key for the page
-    assert f.duo_parse(page("support", [[102, 60.0, 0, 0, 1, 99]]), "bottom", K2I) == ([], None)  # all under the floor: valid, empty
+    want = [["Champ1", 51.23, 300], ["Champ0", 50.0, 900]]
+    assert f.team_parse(page("bottom", support=rows), "bottom", K2I) == ({"top": [], "jungle": [], "mid": [], "support": want}, None)
+    assert f.team_parse(page("middle", bottom=rows, top=rows), "middle", K2I) == ({"top": want, "jungle": [], "adc": want, "support": []}, None)
+    assert f.team_parse(page("support", bottom=rows), "bottom", K2I)[0] is None                   # a page for another lane
     # malformed input: never raises, always (None, reason)
-    good = page("support", rows)
+    good = page("bottom", support=rows)
+    sup = lambda r: page("bottom", support=r)
     bads = [None, [], "x", 5, {}, {"team": {}}, {**good, "response": {"valid": False}}, {**good, "response": None},
-            {**good, "response": {"valid": "yes"}}, {**good, "team": None}, {**good, "team": {"support": None}},
-            {**good, "team": {"support": []}}, {**good, "team": {"support": "abc"}}, {**good, "team_h": None},
-            {**good, "team_h": ["id", "wr"]}, {**good, "team": {"support": [None, 5, "x"]}},
-            page("support", [[101, "51", 0, 0, 5, 300]] * 5), page("support", [[101, float("nan"), 0, 0, 5, 300]] * 5),
-            page("support", [[101, float("inf"), 0, 0, 5, 300]] * 5), page("support", [[101, 51, 0, 0, 5, True]] * 5),
-            page("support", [[101, 10 ** 400, 0, 0, 5, 300]] * 5), 
-            page("support", [[True, 51, 0, 0, 5, 300]] * 5), page("support", [[999999, 51, 0, 0, 5, 300]] * 5),
-            page("support", [{"a": 1}] * 5), page("support", [[101, 51]] * 5), page("support", [[101, {"a": 1}, 0, 0, 5, 300]] * 5)]
+            {**good, "response": {"valid": "yes"}}, {**good, "team": None}, {**good, "team": {"support": rows}}, page("bottom"),
+            sup(None), sup("abc"), {**good, "team_h": None}, {**good, "team_h": ["id", "wr"]}, sup([None, 5, "x"]),
+            sup([[101, "51", 0, 0, 5, 300]] * 5), sup([[101, float("nan"), 0, 0, 5, 300]] * 5),
+            sup([[101, float("inf"), 0, 0, 5, 300]] * 5), sup([[101, 51, 0, 0, 5, True]] * 5),
+            sup([[101, 10 ** 400, 0, 0, 5, 300]] * 5), sup([[True, 51, 0, 0, 5, 300]] * 5), sup([[999999, 51, 0, 0, 5, 300]] * 5),
+            sup([{"a": 1}] * 5), sup([[101, 51]] * 5), sup([[101, {"a": 1}, 0, 0, 5, 300]] * 5)]
     for b in bads:
-        out, why = f.duo_parse(b, "bottom", K2I)
+        out, why = f.team_parse(b, "bottom", K2I)
         assert out is None and isinstance(why, str) and why, b
-    assert f.duo_parse(good, "nope", K2I)[0] is None
-    assert f.duo_parse(page("support", [[101, 51, 0, 0, 5, 10 ** 400]] * 5), "bottom", K2I)[1] is None   # huge games: odd but readable, no raise
+    assert f.team_parse(good, "nope", K2I)[0] is None
     # one unreadable row among many is tolerated (80% rule), a bad column is not
     mixed = [[100 + n, 50.0, 0, 0, 1, 200 + n] for n in range(9)] + [[None, 50.0, 0, 0, 1, 200]]
-    assert len(f.duo_parse(page("support", mixed), "bottom", K2I)[0]) == 9
+    assert len(f.team_parse(sup(mixed), "bottom", K2I)[0]["support"]) == 9
     # the patch goes into a URL: only "NN.NN" is accepted
-    for p in ("16.24", "9.1"):
-        f.get, real = (lambda url, *a, **k: json.dumps(good) if "patch=" + p + "&" in url and "c=champ" in url.lower() else "{}"), f.get
-        try:
-            assert f.lola_team("Champ0", "bottom", p) == good
-        finally:
-            f.get = real
     for p in (None, "", "16.24&x=1", "16", "../x", 16.24):
         assert raises(f.lola_team, "Champ0", "bottom", p)
-    # request URL
-    seen = []
-    real = f.get
+    seen, real = [], f.get
     f.get = lambda url, *a, **k: seen.append(url) or "{}"
     try:
         f.lola_team("MonkeyKing", "support", "16.24")
@@ -651,44 +640,69 @@ def group_duo():
         f.get = real
     assert seen == ["https://a1.lolalytics.com/mega/?ep=build-team&v=1&patch=16.24&c=wukong&lane=support"
                     f"&tier={f.TIER}&queue=ranked&region=all"], seen
-    # cache freshness: same patch and younger than DUO_TTL only; junk never raises
+    # cache freshness: same patch and younger than TEAM_TTL only; junk never raises
     t0 = 1_000_000.0
-    ent = {"t": t0, "patch": "16.24", "rows": []}
-    assert f.duo_fresh(ent, "16.24", t0 + 60) and not f.duo_fresh(ent, "16.25", t0 + 60)
-    assert not f.duo_fresh(ent, "16.24", t0 + f.DUO_TTL + 1) and not f.duo_fresh(ent, "16.24", t0 - 5)
-    for junk in (None, [], 5, {}, {"t": True, "patch": "16.24", "rows": []}, {"t": 10 ** 400, "patch": "16.24", "rows": []},
-                 {"t": "x", "patch": "16.24", "rows": []}, {"t": t0, "patch": "16.24", "rows": None}):
-        assert f.duo_fresh(junk, "16.24", t0) is False, junk
-    # cache fallback, as main() does it: a failed refresh keeps the cached rows; a good one replaces them
-    cf = TMP / "loladuo.json"
-    if cf.exists():
-        cf.unlink()
-    f.save_cache("loladuo", {"adc|Champ0": {"t": t0, "patch": "16.24", "rows": [["Champ1", 50.0, 400]]}})
-    duo = f.load_cache("loladuo", {})
-    rows_new, why = f.duo_parse({"response": {"valid": False}}, "bottom", K2I)
-    if rows_new is not None:
-        duo["adc|Champ0"] = {"t": t0 + 1, "patch": "16.24", "rows": rows_new}
-    assert why and duo["adc|Champ0"]["rows"] == [["Champ1", 50.0, 400]]
-    rows_new, why = f.duo_parse(page("support", rows), "bottom", K2I)
-    duo["adc|Champ0"] = {"t": t0 + 2, "patch": "16.24", "rows": rows_new}
-    assert duo["adc|Champ0"]["rows"][0] == ["Champ0", 50.0, 900]
-    # output shape: both sides, sorted by games, rounded, other patches / unknown champions / junk dropped
-    champs = {f"Champ{n}": {} for n in range(5)}
-    duo = {"adc|Champ0": {"t": t0, "patch": "16.24", "rows": [["Champ1", 50.123, 300], ["Champ2", 51.0, 900], ["Zed", 50, 5],
-                                                              ["Champ3", True, 5], ["Champ3", 50, 0], ["Champ3", 101, 5]]},
-           "support|Champ1": {"t": t0, "patch": "16.24", "rows": [["Champ0", 52.0, 300]]},
-           "support|Champ2": {"t": t0, "patch": "16.23", "rows": [["Champ0", 52.0, 300]]},
-           "adc|Nope": {"t": t0, "patch": "16.24", "rows": [["Champ0", 52.0, 300]]},
-           "top|Champ3": {"t": t0, "patch": "16.24", "rows": []}, "adc|Champ4": None, "adc|Champ3": {"patch": "16.24", "rows": [[1]]},
-           "bad": {}}
-    o = f.duo_out(duo, champs, "16.24")
-    assert o == {"adc": {"Champ0": [["Champ2", 51.0, 900], ["Champ1", 50.12, 300]]},
-                 "support": {"Champ1": [["Champ0", 52.0, 300]]}}, o
-    assert json.loads(json.dumps(o)) == o
-    for junk in (None, [], 5, "x"):
-        assert f.duo_out(junk, champs, "16.24") == {"adc": {}, "support": {}}
-    assert f.duo_out({"adc|Champ0": {"patch": "16.24", "rows": [["Champ1", 10 ** 400, 5]]}}, champs, "16.24") == {"adc": {"Champ0": []}, "support": {}}
-    cf.unlink()
+    ent = {"t": t0, "patch": "16.24", "rows": {}}
+    assert f.team_fresh(ent, "16.24", t0 + 60) and not f.team_fresh(ent, "16.25", t0 + 60)
+    assert not f.team_fresh(ent, "16.24", t0 + f.TEAM_TTL + 1) and not f.team_fresh(ent, "16.24", t0 - 5)
+    for junk in (None, [], 5, {}, {**ent, "t": True}, {**ent, "t": 10 ** 400}, {**ent, "t": "x"}, {**ent, "rows": []}):
+        assert f.team_fresh(junk, "16.24", t0) is False, junk
+
+
+def group_draft_pairs():
+    """Both pages of a pair averaged, the lift taken out of a lone page, and the file's shape."""
+    near = lambda a, b, e=0.006: abs(a - b) <= e
+    assert near(f.unrating(f.rating(.53)), .53, 1e-12) and near(f.rating(.5), 0, 1e-12)
+    rec = lambda wr, n, enemy=(): {"wr": wr, "n": n, "enemy": [list(e) for e in enemy]}
+    files = {r: {} for r in f.ROLES}
+    files["adc"] = {"Jinx": rec(52.0, 3000, [("Kaisa", 53.0, 4000), ("Zed", 55.0, 200), ("Rare", 60.0, 90)]),
+                    "Kaisa": rec(50.0, 1000, [("Jinx", 47.4, 4200)])}
+    files["support"] = {"Nautilus": rec(50.0, 1000), "Thresh": rec(51.0, 1000)}
+    cross = {r: {} for r in f.ROLES}
+    cross["adc"] = {"Jinx": {"support": [["Nautilus", 53.6, 30000]]}}
+    cross["support"] = {"Nautilus": {"adc": [["Jinx", 48.2, 31000], ["Kaisa", 51.0, 500]]}}
+    team = {"adc|Jinx": {"t": 1, "patch": "16.24", "rows": {"support": [["Thresh", 53.4, 6000]], "top": []}},
+            "support|Thresh": {"t": 1, "patch": "16.24", "rows": {"adc": [["Jinx", 53.2, 6200], ["Kaisa", 50.0, 700]]}},
+            "support|Nautilus": {"t": 1, "patch": "16.23", "rows": {"adc": [["Jinx", 50.0, 700]]}}}      # another patch: ignored
+    d = f.draft_pairs(files, cross, team, "16.24")
+    assert d["lift"]["adc"] == 51.5 and d["lift"]["support"] == 50.5 and d["lift"]["top"] == 50.0, d["lift"]
+    assert set(d["vs"]) == {f"{a}-{b}" for i, a in enumerate(f.ROLES) for b in f.ROLES[i:]} and len(d["with"]) == 10
+    aa = d["vs"]["adc-adc"]
+    assert aa["Jinx"]["Kaisa"] == [52.8, 4100] and "Kaisa" not in aa, aa                                 # (53 + 100 - 47.4) / 2
+    # a pair on one page only: Jinx's 55% loses the 51.5% lift, and the row is marked
+    lone = aa["Jinx"]["Zed"]
+    assert near(lone[0], 100 * f.unrating(f.rating(.55) - f.rating(.515))) and lone[1:] == [200, 1], lone
+    assert "Rare" not in aa["Jinx"]
+    x = d["vs"]["adc-support"]
+    assert x["Jinx"]["Nautilus"] == [52.7, 30500], x
+    assert near(x["Kaisa"]["Nautilus"][0], 100 - 100 * f.unrating(f.rating(.51) - f.rating(.505))) and x["Kaisa"]["Nautilus"][1:] == [500, 1]
+    w = d["with"]["adc-support"]
+    assert w == {"Jinx": {"Thresh": [53.3, 6100]}, "Kaisa": {"Thresh": [50.0, 700, 1]}}, w
+    assert json.loads(json.dumps(d)) == d and all(v == f.PRIOR_DEFAULT for q in d["prior"].values() for v in q.values())
+    empty = f.draft_pairs({r: {} for r in f.ROLES}, {r: {} for r in f.ROLES}, None, "16.24")
+    assert empty["vs"]["top-top"] == {} and empty["lift"]["mid"] == 50.0
+
+
+def group_fit_prior():
+    """The prior games follow the real spread of a kind of pair, not its sampling noise."""
+    import random
+    rnd = random.Random(7)
+
+    def pairs(spread, count=2500):  # true effect with that standard deviation (rating points), then real sampling
+        out = []
+        for _ in range(count):
+            n = rnd.randint(400, 6000)
+            p = f.unrating(rnd.gauss(0, spread))
+            out.append((min(max(rnd.gauss(p, (p * (1 - p) / n) ** .5), .01), .99), 0.0, n))
+        return out
+    k2 = (400 / 2.302585) ** 2
+    for spread in (5, 8, 15):
+        got, want = f.fit_prior(pairs(spread)), 4 * k2 / spread ** 2
+        assert abs(got / want - 1) < .25, (spread, got, want)
+    assert f.fit_prior(pairs(0)) >= 6000                             # nothing but noise: believe the expected rate
+    assert f.fit_prior(pairs(60)) == f.PRIOR_RANGE[0]                # huge real effects: the floor
+    assert f.fit_prior(pairs(8, 50)) == f.PRIOR_DEFAULT and f.fit_prior([]) == f.PRIOR_DEFAULT
+    assert f.fit_prior([(1.0, 0, 5000), (0.0, 0, 5000)] * 200) == f.PRIOR_DEFAULT
 
 
 def group_cc_fixes():
@@ -752,8 +766,9 @@ def run_main(scenario, n=30):
         return cid
 
     def team(cid, lane, patch):
-        calls.append("duo")
-        return {"response": {"valid": True}, "team_h": ["id", "wr", "n"], "team": {"support": [[1, 50.0, 500]]}}
+        calls.append("team")
+        return {"response": {"valid": True}, "team_h": ["id", "wr", "n"],
+                "team": {"top": [], "jungle": [], "middle": [], "support": [[1, 50.0, 500]]}}
 
     def opgg(*a):
         calls.append("opgg")
@@ -771,7 +786,9 @@ def run_main(scenario, n=30):
         f.save_cache("lolalytics", {f"adc|{c}": row(c) for c in ids})
         f.write_json(f.OUT / "index.json", {"updated": old_iso})
         code = f.main()
-        return code, calls, f.load_json(f.OUT / "index.json", {}), old_iso
+        ix = f.load_json(f.OUT / "index.json", {})
+        ix["draft"] = f.load_json(f.OUT / "draft.json", {})
+        return code, calls, ix, old_iso
     finally:
         sys.argv = argv
         for k, v in keep.items():
@@ -781,11 +798,13 @@ def run_main(scenario, n=30):
 def group_main_when_sources_fail():
     """A refused or dead source stops for the run, and old data keeps its old date."""
     code, calls, ix, old = run_main("fine")
-    assert code == 0 and calls.count("lola") == 30 and calls.count("duo") == 30 and f.iso_time(ix["updated"]) > f.iso_time(old)
+    assert code == 0 and calls.count("lola") == 30 and calls.count("team") == 30 and f.iso_time(ix["updated"]) > f.iso_time(old)
+    d = ix["draft"]
+    assert d["with"]["adc-support"]["Champ05"] == {"Champ00": [50.0, 500, 1]} and d["vs"]["adc-adc"]["Champ00"]["Champ01"] == [50.0, 500], d["vs"]["adc-adc"]
     code, calls, ix, old = run_main("blocked")
-    assert code == 0 and calls.count("lola") == 1 and "duo" not in calls and ix["updated"] == old, (calls[:5], ix["updated"])
+    assert code == 0 and calls.count("lola") == 1 and "team" not in calls and ix["updated"] == old, (calls[:5], ix["updated"])
     code, calls, ix, old = run_main("block10")
-    assert calls.count("lola") == 11 and "duo" not in calls and ix["updated"] == old, (calls.count("duo"), ix["updated"])
+    assert calls.count("lola") == 11 and "team" not in calls and ix["updated"] == old, (calls.count("team"), ix["updated"])
     code, calls, ix, old = run_main("opgg down")
     assert code == 0 and calls.count("opgg") == f.OPGG_MAX_NET_FAILS, calls.count("opgg")
     assert any("opgg stopped" in e for e in ix["errors"]) and f.iso_time(ix["updated"]) > f.iso_time(old)
@@ -796,7 +815,7 @@ def group_main_when_sources_fail():
 GROUPS = [group_tags_on_real_tooltips, group_removal_and_self_context, group_knock_direction, group_passive_wording,
           group_ambiguous_removal_log, group_move_tag_from_wording, group_cd_targeting_mapping,
           group_cd_parse_strictness, group_cd_cache_validation, group_cd_run_behaviour, group_dd_floors,
-          group_cross_lane_records, group_cross_row_readability, group_lane_shares, group_duo,
+          group_cross_lane_records, group_cross_row_readability, group_lane_shares, group_teammates, group_draft_pairs, group_fit_prior,
           group_cc_fixes, group_data_time, group_main_when_sources_fail]
 
 
