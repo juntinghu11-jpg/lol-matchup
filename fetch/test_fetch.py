@@ -649,13 +649,21 @@ def group_teammates():
         assert f.team_fresh(junk, "16.24", t0) is False, junk
 
 
+def unpack(d):
+    """draft.json's packed rows -> {"vs": {"top-jungle": {a: {b: [win rate %, games]}}}, "with": ...}."""
+    out = {}
+    for g in ("vs", "with"):
+        out[g] = {k: {d["ids"][l[0]]: {d["ids"][l[q]]: [l[q + 1] / 100, l[q + 2]] for q in range(1, len(l), 3)} for l in rows} for k, rows in d[g].items()}
+    return out
+
+
 def group_draft_pairs():
     """Both pages of a pair averaged, the lift taken out of a lone page, and the file's shape."""
     near = lambda a, b, e=0.006: abs(a - b) <= e
     assert near(f.unrating(f.rating(.53)), .53, 1e-12) and near(f.rating(.5), 0, 1e-12)
     rec = lambda wr, n, enemy=(): {"wr": wr, "n": n, "enemy": [list(e) for e in enemy]}
     files = {r: {} for r in f.ROLES}
-    files["adc"] = {"Jinx": rec(52.0, 3000, [("Kaisa", 53.0, 4000), ("Zed", 55.0, 200), ("Rare", 60.0, 90)]),
+    files["adc"] = {"Jinx": rec(52.0, 3000, [("Kaisa", 53.0, 4000), ("Zed", 55.0, 400), ("Rare", 60.0, 290)]),
                     "Kaisa": rec(50.0, 1000, [("Jinx", 47.4, 4200)])}
     files["support"] = {"Nautilus": rec(50.0, 1000), "Thresh": rec(51.0, 1000)}
     cross = {r: {} for r in f.ROLES}
@@ -667,20 +675,21 @@ def group_draft_pairs():
     d = f.draft_pairs(files, cross, team, "16.24")
     assert d["lift"]["adc"] == 51.5 and d["lift"]["support"] == 50.5 and d["lift"]["top"] == 50.0, d["lift"]
     assert set(d["vs"]) == {f"{a}-{b}" for i, a in enumerate(f.ROLES) for b in f.ROLES[i:]} and len(d["with"]) == 10
+    assert json.loads(json.dumps(d)) == d and all(v == f.PRIOR_DEFAULT for q in d["prior"].values() for v in q.values())
+    d = unpack(d)
     aa = d["vs"]["adc-adc"]
     assert aa["Jinx"]["Kaisa"] == [52.8, 4100] and "Kaisa" not in aa, aa                                 # (53 + 100 - 47.4) / 2
     # a pair on one page only: Jinx's 55% loses the 51.5% lift, and the row is marked
     lone = aa["Jinx"]["Zed"]
-    assert near(lone[0], 100 * f.unrating(f.rating(.55) - f.rating(.515))) and lone[1:] == [200, 1], lone
+    assert near(lone[0], 100 * f.unrating(f.rating(.55) - f.rating(.515))) and lone[1] == -400, lone
     assert "Rare" not in aa["Jinx"]
     x = d["vs"]["adc-support"]
     assert x["Jinx"]["Nautilus"] == [52.7, 30500], x
-    assert near(x["Kaisa"]["Nautilus"][0], 100 - 100 * f.unrating(f.rating(.51) - f.rating(.505))) and x["Kaisa"]["Nautilus"][1:] == [500, 1]
+    assert near(x["Kaisa"]["Nautilus"][0], 100 - 100 * f.unrating(f.rating(.51) - f.rating(.505))) and x["Kaisa"]["Nautilus"][1] == -500
     w = d["with"]["adc-support"]
-    assert w == {"Jinx": {"Thresh": [53.3, 6100]}, "Kaisa": {"Thresh": [50.0, 700, 1]}}, w
-    assert json.loads(json.dumps(d)) == d and all(v == f.PRIOR_DEFAULT for q in d["prior"].values() for v in q.values())
+    assert w == {"Jinx": {"Thresh": [53.3, 6100]}, "Kaisa": {"Thresh": [50.0, -700]}}, w
     empty = f.draft_pairs({r: {} for r in f.ROLES}, {r: {} for r in f.ROLES}, None, "16.24")
-    assert empty["vs"]["top-top"] == {} and empty["lift"]["mid"] == 50.0
+    assert empty["vs"]["top-top"] == [] and empty["ids"] == [] and empty["lift"]["mid"] == 50.0
 
 
 def group_fit_prior():
@@ -799,8 +808,8 @@ def group_main_when_sources_fail():
     """A refused or dead source stops for the run, and old data keeps its old date."""
     code, calls, ix, old = run_main("fine")
     assert code == 0 and calls.count("lola") == 30 and calls.count("team") == 30 and f.iso_time(ix["updated"]) > f.iso_time(old)
-    d = ix["draft"]
-    assert d["with"]["adc-support"]["Champ05"] == {"Champ00": [50.0, 500, 1]} and d["vs"]["adc-adc"]["Champ00"]["Champ01"] == [50.0, 500], d["vs"]["adc-adc"]
+    d = unpack(ix["draft"])
+    assert d["with"]["adc-support"]["Champ05"] == {"Champ00": [50.0, -500]} and d["vs"]["adc-adc"]["Champ00"]["Champ01"] == [50.0, 500], d["vs"]["adc-adc"]
     code, calls, ix, old = run_main("blocked")
     assert code == 0 and calls.count("lola") == 1 and "team" not in calls and ix["updated"] == old, (calls[:5], ix["updated"])
     code, calls, ix, old = run_main("block10")

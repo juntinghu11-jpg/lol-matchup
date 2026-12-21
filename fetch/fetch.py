@@ -1082,6 +1082,7 @@ def team_fresh(old, patch, t_now):
 
 # ---------- draft pairs ----------
 
+ONE_PAGE_MIN = 300         # a pair on one page only (mostly off-role picks) needs more games to be kept: file size
 PRIOR_DEFAULT = 1000       # DraftGap's "medium" risk level; used where there is too little to estimate from
 PRIOR_RANGE = (300, 10000)
 PRIOR_MIN_PAIRS = 100
@@ -1117,12 +1118,15 @@ def fit_prior(obs):
 def draft_pairs(role_files, cross_files, team, patch):
     """site/data/draft.json: every pair of champions, as opponents ("vs") and as teammates ("with").
       {"v": 1, "patch", "tier", "lift": {role: %}, "prior": {"vs": {"top-jungle": games}, "with": {...}},
-       "vs":   {"top-jungle": {top id: {jungle id: [win rate of the first, games]}}}, also "top-top" (id < id),
-       "with": {"top-jungle": {top id: {jungle id: [win rate together, games]}}}}
-    Role pairs are in ROLES order. Win rates and games are the average of the two champions' pages. The
-    players a page counts are inside the rank filter and win more than half of their games ("lift", about
-    50.9%); that cancels in the average of an opponents' pair. When only one page has the pair, the lift is
-    taken out and the row ends with a 1. For teammates the lift stays in, both pages carry it."""
+       "ids": [champion id, ...],
+       "vs":   {"top-jungle": [[top champion, jungle champion, win rate, games, jungle champion, ...], ...]},
+       "with": {"top-jungle": the same, win rate together}}
+    Champions are positions in "ids", a win rate is the first champion's in hundredths of a percent, and
+    negative games mark a pair that only one page has. Role pairs are in ROLES order; "top-top" has each pair
+    once. Win rates and games are the average of the two champions' pages. The players a page counts are
+    inside the rank filter and win more than half of their games ("lift", about 50.9%); that cancels in the
+    average of an opponents' pair. When only one page has the pair the lift is taken out. For teammates it
+    stays in, both pages carry it."""
     lift = {}
     for r in ROLES:
         n = sum(c["n"] for c in role_files[r].values())
@@ -1162,9 +1166,9 @@ def draft_pairs(role_files, cross_files, team, patch):
                     wr, n = (x[0] + 100 - y[0]) / 2, (x[1] + y[1]) / 2
                 else:
                     wr, n = (one_page(x[0], ra), x[1]) if x else (100 - one_page(y[0], rb), y[1])
-                if n < CROSS_MIN_GAMES:
+                if n < (CROSS_MIN_GAMES if x and y else ONE_PAGE_MIN):
                     continue
-                rows.setdefault(a, {})[b] = [round(wr, 2), round(n)] + ([] if x and y else [1])
+                rows.setdefault(a, []).append((b, round(wr * 100), round(n) if x and y else -round(n)))
                 if x and y and a in own[ra] and b in own[rb]:
                     obs.append((wr / 100, own[ra][a] - own[rb][b], n))
             vs[key], prior["vs"][key] = rows, fit_prior(obs)
@@ -1176,12 +1180,17 @@ def draft_pairs(role_files, cross_files, team, patch):
                 x, y = left.get((a, b)), right.get((b, a))
                 got = [q for q in (x, y) if q]
                 wr, n = sum(q[0] for q in got) / len(got), sum(q[1] for q in got) / len(got)
-                rows.setdefault(a, {})[b] = [round(wr, 2), round(n)] + ([] if x and y else [1])
+                if len(got) < 2 and n < ONE_PAGE_MIN:
+                    continue
+                rows.setdefault(a, []).append((b, round(wr * 100), round(n) if x and y else -round(n)))
                 if x and y and a in own[ra] and b in own[rb]:
                     obs.append((wr / 100, own[ra][a] + own[rb][b] - (base[ra] + base[rb]) / 2, n))
             mate[key], prior["with"][key] = rows, fit_prior(obs)
+    ids = sorted({c for g in (vs, mate) for rows in g.values() for a, l in rows.items() for c in (a, *(x[0] for x in l))})
+    at = {c: k for k, c in enumerate(ids)}
+    pack = lambda g: {key: [[at[a]] + [v for b, wr, n in l for v in (at[b], wr, n)] for a, l in rows.items()] for key, rows in g.items()}
     return {"v": 1, "patch": patch, "tier": TIER, "lift": {r: round(v, 3) for r, v in lift.items()},
-            "prior": prior, "vs": vs, "with": mate}
+            "prior": prior, "ids": ids, "vs": pack(vs), "with": pack(mate)}
 
 
 def _keep_cross(rec, old, errors, label):
